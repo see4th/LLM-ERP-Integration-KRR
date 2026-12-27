@@ -14,6 +14,7 @@ Unit costs change over time, so the cost of each order line uses the cost that w
 | Missing order or product ID, unreadable or future date, missing or non-positive quantity, missing or negative price | Remove the row |
 | Total does not match quantity x price x (1 - discount) | Recalculate |
 | Discount outside 0 to 1 | Treat as no discount |
+| Dates such as 03/02/2024 | Read in one order for the whole file. A file that mixes both orders is refused |
 | Missing region, category, supplier, status or customer | Label "Unknown" |
 | Missing cost, stock or reorder point | Leave empty, never guess |
 | Outliers (outside 1.5 x interquartile range) | Report and keep |
@@ -22,7 +23,8 @@ Every action is counted and shown on the Data Management page. The project datas
 
 ## 3. Business rules
 
-- Cancelled, rejected and returned orders do not count as sales.
+- Cancelled, rejected, returned and refunded orders do not count as sales.
+- Adding a file never erases known product details. A file with older sales does not replace newer stock.
 - Profit is revenue minus product cost. It does not include salaries, rent or tax.
 - Margin uses only order lines whose cost is known.
 - Growth compares a calendar month with the month before.
@@ -39,10 +41,10 @@ This check finds invented numbers. It cannot find a correct number used in a wro
 
 | Criterion | Method | Result |
 | --- | --- | --- |
-| Accuracy of calculations | 15 questions. Expected values calculated separately from the raw CSV with Python's `csv` and `decimal` modules | 15 of 15 correct, see [results_demo.md](../evaluation/results_demo.md) |
+| Accuracy of calculations | 20 questions. Expected values calculated separately from the raw CSV with Python's `csv` and `decimal` modules | 20 of 20 correct, see [results_demo.md](../evaluation/results_demo.md) |
 | Reliability | Automated tests for cleaning, database, KPIs, assistant and pages | See the test command in the [README](../README.md) |
 | Error handling | Tests with wrong files, wrong parameters, change requests, a rejected key, a usage limit, a server error, a timeout and no connection | Included in the tests |
-| Response time | Measured for each of the 15 questions in demo mode | Listed in the results file |
+| Response time | Measured for each of the 20 questions in demo mode | Listed in the results file |
 | Relevance and quality of AI text | **Not measured yet.** Needs an API key: `python evaluation/run_evaluation.py --ai`, then read and score the answers | Open |
 | Usability | **Not measured yet.** Ask a few people to do the tasks below | Open |
 
@@ -51,7 +53,7 @@ Suggested usability tasks: find the best region in 2024, find a product to reord
 ## 6. Limits
 
 - The connection to an AI service was tested with a local test server and not with a commercial provider.
-- Demo mode understands typical English questions by keywords. It answers "I could not match this question" for others.
+- Demo mode understands typical English questions by keywords. It answers "I could not match this question" for others, and says so when a question needs days, weeks or a forecast. There is no calculation per customer or supplier.
 - PostgreSQL is supported in the code but was not tested.
 - Recommendations come from fixed rules with limits that were chosen for this project, listed at the top of `src/recommendations.py`.
 - There is no sales forecast.

@@ -17,7 +17,7 @@ DEFAULT_DATABASE_FILE = PROCESSED_DIR / "erp.db"
 LOW_STOCK_METHODS = ("reorder_point", "threshold")
 
 # Orders with these statuses are not counted as sales.
-EXCLUDED_ORDER_STATUSES = ("Cancelled", "Rejected", "Returned")
+EXCLUDED_ORDER_STATUSES = ("Cancelled", "Canceled", "Rejected", "Returned", "Refunded")
 
 
 @dataclass(frozen=True)

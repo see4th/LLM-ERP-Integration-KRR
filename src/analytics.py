@@ -12,7 +12,8 @@ import pandas as pd
 
 from config.settings import EXCLUDED_ORDER_STATUSES
 
-METRICS = {"revenue": "Revenue", "profit": "Profit", "units": "Units sold", "orders": "Orders"}
+METRICS = {"revenue": "Revenue", "profit": "Profit", "units": "Units sold", "orders": "Orders",
+           "margin": "Profit margin"}
 
 
 @dataclass(frozen=True)
@@ -101,7 +102,8 @@ def by_month(sales: pd.DataFrame) -> pd.DataFrame:
     """
     data = counted_sales(sales)
     if data.empty:
-        return pd.DataFrame(columns=["month", "revenue", "profit", "units", "orders", "margin", "growth"])
+        return pd.DataFrame({"month": pd.Series(dtype="datetime64[ns]"), **{
+            name: pd.Series(dtype="float64") for name in ("revenue", "profit", "units", "orders", "margin", "growth")}})
     data = data.assign(month=data["order_date"].dt.to_period("M").dt.to_timestamp())
     result = summarise(data, "month").set_index("month")
     months = pd.date_range(result.index.min(), result.index.max(), freq="MS", name="month")
@@ -118,7 +120,7 @@ def by_year(sales: pd.DataFrame) -> pd.DataFrame:
 
 
 def rank_products(sales: pd.DataFrame, metric: str = "revenue", count: int = 5, best: bool = True) -> pd.DataFrame:
-    """Return the best or worst products by revenue, profit, units or orders."""
+    """Return the best or worst products by one of the METRICS."""
     if metric not in METRICS:
         raise ValueError(f"The metric must be one of {', '.join(METRICS)}.")
     products = by_product(sales).dropna(subset=[metric])

@@ -140,10 +140,10 @@ class BusinessAssistant:
 
     def _ask_rules(self, question: str) -> Answer:
         """Demo mode: classify the question with rules and show the calculated facts."""
-        understood = understand_question(question, self.data)
-        if understood is None:
-            return Answer(question, "demo", message=NOT_UNDERSTOOD_MESSAGE)
         try:
+            understood = understand_question(question, self.data)
+            if understood is None:
+                return Answer(question, "demo", message=NOT_UNDERSTOOD_MESSAGE)
             return Answer(question, "demo", results=[run_tool(self.data, *understood)])
         except QueryError as error:
             return Answer(question, "demo", message=str(error))
@@ -190,6 +190,8 @@ class BusinessAssistant:
             result = run_tool(self.data, name, json.loads(arguments or "{}"))
         except (QueryError, json.JSONDecodeError) as error:
             return json.dumps({"error": str(error)})
+        except (TypeError, ValueError, LookupError):  # a parameter of the wrong type
+            return json.dumps({"error": "The parameters are not valid. Follow the types in the function description."})
         if not any(known.title == result.title and known.period == result.period for known in results):
             results.append(result)
         return result_message(result)

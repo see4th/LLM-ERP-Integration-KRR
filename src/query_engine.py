@@ -20,7 +20,7 @@ from src.formatting import day, money, month_name, number, percent
 from src.glossary import search_glossary
 from src.recommendations import Recommendation, build_recommendations
 
-PERIODS = ["all", "this_month", "last_month", "this_quarter", "this_year", "last_year",
+PERIODS = ["all", "this_month", "last_month", "this_quarter", "last_quarter", "this_year", "last_year",
            "last_3_months", "last_6_months", "last_12_months"]
 KPI_FOCUS = ["revenue", "orders", "average_order_value", "profit", "margin", "units", "growth"]
 MAX_ROWS = 20
@@ -99,6 +99,7 @@ def resolve_period(data: BusinessData, period: str = "all", start_date: str | No
             end = pd.Timestamp(end_date) if end_date else data.last_day
         except (ValueError, TypeError) as error:
             raise QueryError("Dates must look like 2025-01-31.") from error
+        start, end = start.tz_localize(None).normalize(), end.tz_localize(None).normalize()
         if pd.isna(start) or pd.isna(end) or start > end:
             raise QueryError("The start date must be before the end date.")
         whole_month = start.day == 1 and end == start + pd.offsets.MonthEnd(0)
@@ -119,12 +120,16 @@ def resolve_period(data: BusinessData, period: str = "all", start_date: str | No
     if period == "this_quarter":
         start = last.to_period("Q").to_timestamp()
         return start, last, f"Q{last.quarter} {last.year} (latest quarter in the data)"
+    if period == "last_quarter":
+        start = last.to_period("Q").to_timestamp() - pd.DateOffset(months=3)
+        return start, start + pd.offsets.QuarterEnd(0), (
+            f"Q{start.quarter} {start.year} (quarter before the latest in the data)")
     if period == "this_year":
         return pd.Timestamp(last.year, 1, 1), last, f"{last.year} until {day(last)} (latest year in the data)"
     if period == "last_year":
         year = last.year - 1
         return pd.Timestamp(year, 1, 1), pd.Timestamp(year, 12, 31), str(year)
-    match = re.fullmatch(r"last_(\d{1,2})_months", period or "")
+    match = re.fullmatch(r"last_(\d{1,2})_months", str(period))
     if match and 1 <= int(match.group(1)) <= 60:
         count = int(match.group(1))
         start = month - pd.DateOffset(months=count - 1)
@@ -136,7 +141,7 @@ def _choices(values: object, allowed: list[str], label: str) -> tuple[str, ...]:
     """Accept only names that exist in the data, ignoring upper and lower case."""
     if not values:
         return ()
-    if isinstance(values, str):
+    if not isinstance(values, (list, tuple)):
         values = [values]
     known = {name.lower(): name for name in allowed}
     chosen = []
@@ -165,7 +170,7 @@ def _select(data: BusinessData, arguments: dict) -> tuple[pd.DataFrame, str]:
 
 def _metric(arguments: dict) -> str:
     metric = arguments.get("metric") or "revenue"
-    if metric not in METRICS:
+    if not isinstance(metric, str) or metric not in METRICS:
         raise QueryError(f"The metric must be one of {', '.join(METRICS)}.")
     return metric
 
@@ -178,6 +183,8 @@ def _count(arguments: dict, default: int) -> int:
 
 
 def _metric_text(metric: str, value: float, currency: str) -> str:
+    if metric == "margin":
+        return percent(value)
     return money(value, currency) if metric in ("revenue", "profit") else number(value)
 
 
@@ -235,6 +242,38 @@ def rank_products(data: BusinessData, arguments: dict) -> ToolResult:
     return ToolResult("rank_products", title, label, facts, table, f"products:{metric}")
 
 
+def product_details(data: BusinessData, arguments: dict) -> ToolResult:
+    """Sales and stock of one product, or of all sizes and colours that share a name."""
+    wanted = " ".join(str(arguments.get("product") or "").lower().split())
+    if not wanted:
+        raise QueryError("Which product? Give its name or ID.")
+    names, ids = data.levels["product_name"].str.lower(), data.levels["product_id"].str.lower()
+    for match in (ids == wanted, names == wanted, names.str.startswith(wanted), names.str.contains(wanted, regex=False)):
+        if match.any():
+            break
+    else:
+        raise QueryError(f"There is no product called {arguments['product']!r}.")
+    found = data.levels[match]
+    selected, label = _select(data, {key: value for key, value in arguments.items() if key != "product"})
+    table = analytics.by_product(selected[selected["product_id"].isin(found["product_id"])])
+    title = found.iloc[0]["product_name"] if len(found) == 1 else f"{len(found)} products matching '{arguments['product']}'"
+    if len(table):
+        profit = table["profit"].sum(min_count=1)
+        facts = [f"{number(table['units'].sum())} units were sold for {money(table['revenue'].sum(), data.currency)}."]
+        if pd.notna(profit):
+            facts.append(f"Profit is {money(profit, data.currency)}.")
+    else:
+        facts = ["There are no counted sales of this product in the period."]
+    stock = found["stock_quantity"]
+    if stock.notna().any():
+        facts.append(f"Current stock is {number(stock.sum())} units"
+                     + (f" ({found.iloc[0]['stock_status'].lower()})." if len(found) == 1 else "."))
+    else:
+        facts.append("There is no stock record.")
+    return ToolResult("product_details", title, label, facts, table if len(table) else None,
+                      "products:revenue" if len(table) > 1 else None)
+
+
 def compare_regions(data: BusinessData, arguments: dict) -> ToolResult:
     return _compare(data, arguments, "region", analytics.by_region, "regions")
 
@@ -285,6 +324,9 @@ def yearly_results(data: BusinessData, arguments: dict) -> ToolResult:
     table = analytics.by_year(selected)
     best = table.loc[table["revenue"].idxmax()]
     facts = [f"The best year is {int(best['year'])} with {money(best['revenue'], data.currency)} revenue."]
+    if 1 < len(table) <= 6:
+        facts.append("Revenue by year: " + "; ".join(
+            f"{int(row.year)}: {money(row.revenue, data.currency)}" for row in table.itertuples()) + ".")
     first, last = selected["order_date"].min(), selected["order_date"].max()
     partial = [str(value.year) for value, is_edge in
                ((first, not first.is_year_start), (last, not last.is_year_end)) if is_edge]
@@ -372,9 +414,11 @@ TOOLS: dict[str, Tool] = {
     "get_kpis": Tool(get_kpis, "Total revenue, orders, average order value, profit, margin, units and growth.",
                      {**_SELECTION, "focus": {"type": "string", "enum": KPI_FOCUS,
                                               "description": "The figure the user asked about."}}),
-    "rank_products": Tool(rank_products, "Best or worst products by revenue, profit, units or orders.",
+    "rank_products": Tool(rank_products, "Best or worst products by revenue, profit, margin, units or orders.",
                           {**_SELECTION, **_METRIC, **_COUNT,
                            "order": {"type": "string", "enum": ["best", "worst"]}}),
+    "product_details": Tool(product_details, "Sales, profit and current stock of one named product.",
+                            {**_SELECTION, "product": {"type": "string", "description": "Product name or ID."}}),
     "compare_regions": Tool(compare_regions, "Compare sales results between regions.", {**_SELECTION, **_METRIC}),
     "compare_categories": Tool(compare_categories, "Compare sales results between product categories.",
                                {**_SELECTION, **_METRIC}),
@@ -420,9 +464,13 @@ MONTHS = {name: index for index, name in enumerate(
     "january february march april may june july august september october november december".split(), start=1)}
 
 _CHANGE_REQUEST = re.compile(
-    r"\b(delete|drop|truncate|erase|wipe|alter|insert|overwrite)\b.*"
+    r"\b(delete|truncate|erase|wipe|alter|insert|overwrite)\b.*"
     r"\b(orders?|data|database|tables?|records?|rows?|customers?|products?|sales|stock|everything|into)\b"
-    r"|\bselect\b.+\bfrom\b|\bupdate\b.+\bset\b|;\s*--", re.IGNORECASE | re.DOTALL)
+    # "Explain the drop in sales" is a normal question, "drop the orders" is not.
+    r"|\bdrop\s+(?:(?:the|all|my|our|every)\s+)*"
+    r"(?:tables?|databases?|orders?|data|records?|rows?|customers?|products?|sales|stock|everything)\b"
+    r"|\bselect\s+\*|\bselect\b.+\bfrom\s+(?:orders|order_items|products|customers|import_log|sqlite_\w+)\b"
+    r"|\bupdate\b.+\bset\b|;\s*--", re.IGNORECASE | re.DOTALL)
 
 
 def is_change_request(question: str) -> bool:
@@ -430,34 +478,70 @@ def is_change_request(question: str) -> bool:
     return bool(_CHANGE_REQUEST.search(question))
 
 
-def _find_period(text: str) -> dict:
-    """Read a period such as 'last month', 'Q1 2024' or 'March 2024' from the question."""
+_UNSUPPORTED_PERIOD = re.compile(
+    r"\b(today|yesterday|tomorrow|weeks?|weekly|daily|\d+ days|next (?:month|quarter|year)|forecast\w*|predict\w*)\b")
+
+
+def _dates(start: pd.Timestamp, end: pd.Timestamp) -> dict:
+    return {"start_date": f"{start:%Y-%m-%d}", "end_date": f"{end:%Y-%m-%d}"}
+
+
+def _find_period(text: str, last_day: pd.Timestamp) -> dict:
+    """Read periods such as 'last month', 'Q1 2024', 'March' or 'from 2023 to 2024'.
+
+    Two periods in one question give the range that covers both. A month or quarter
+    without a year means the most recent one in the data.
+    """
+    if _UNSUPPORTED_PERIOD.search(text):
+        raise QueryError("This question needs a day, a week or a forecast. Demo mode can only answer for months, "
+                         "quarters and years that are in the data.")
     match = re.search(r"\b(?:last|past|previous|latest)\s+(\d+|[a-z]+)\s+months?\b", text)
     if match:
         count = int(match.group(1)) if match.group(1).isdigit() else NUMBER_WORDS.get(match.group(1))
         if count:
             return {"period": f"last_{count}_months"}
-    for pattern, period in ((r"\b(this|current|latest) month\b", "this_month"),
-                            (r"\b(last|previous) month\b", "last_month"),
-                            (r"\b(this|current|latest) quarter\b", "this_quarter"),
-                            (r"\b(this|current|latest) year\b", "this_year"),
-                            (r"\b(last|previous) year\b", "last_year")):
-        if re.search(pattern, text):
-            return {"period": period}
-    year_match = re.search(r"\b(20\d{2}|19\d{2})\b", text)
-    if not year_match:
+    named = [unit for unit in ("month", "quarter", "year")
+             for pattern in (rf"\b(?:this|current|latest) {unit}\b", rf"\b(?:last|previous) {unit}\b")
+             if re.search(pattern, text)]
+    if named == ["month", "month"]:
+        return {"period": "last_2_months"}
+    if named == ["year", "year"]:
+        return _dates(pd.Timestamp(last_day.year - 1, 1, 1), last_day)
+    for unit in named[:1]:
+        this = re.search(rf"\b(?:this|current|latest) {unit}\b", text)
+        return {"period": f"{'this' if this else 'last'}_{unit}"}
+
+    found = []  # (start, end) of each period in the question
+    years = [int(year) for year in re.findall(r"\b(?:20|19)\d{2}\b", text)]
+    months = [(place.start(), index, 1) for name, index in MONTHS.items()
+              for place in re.finditer(rf"\b{name}\b" if name != "may" else r"(?<=\b(?:in|of|to) )may\b|\bmay (?=\d{4})", text)]
+    if years:  # short names such as 'mar' are only safe next to a year
+        months += [(place.start(), index, 1) for name, index in MONTHS.items() if name != "may"
+                   for place in re.finditer(rf"\b{name[:3]}\b", text)]
+    quarters = [(place.start(), int(place.group(1)) * 3 - 2, 3) for place in re.finditer(r"\bq([1-4])\b", text)]
+    for position, month, length in sorted(months + quarters):
+        after = re.search(r"\b((?:20|19)\d{2})\b", text[position:])
+        year = int(after.group(1)) if after else years[-1] if years else last_day.year
+        start = pd.Timestamp(year, month, 1)
+        if not years and start > last_day:
+            start -= pd.DateOffset(years=1)
+        found.append((start, start + pd.DateOffset(months=length) - pd.Timedelta(days=1)))
+    if not found:
+        found = [(pd.Timestamp(year, 1, 1), pd.Timestamp(year, 12, 31)) for year in years]
+    if not found:
         return {}
-    year = int(year_match.group(1))
-    quarter = re.search(r"\bq([1-4])\b", text)
-    if quarter:
-        start = pd.Timestamp(year, int(quarter.group(1)) * 3 - 2, 1)
-        end = start + pd.offsets.QuarterEnd(0)
-    else:
-        month = next((index for name, index in MONTHS.items()
-                      if re.search(rf"\b({name}|{name[:3]})\b", text)), None)
-        start = pd.Timestamp(year, month or 1, 1)
-        end = start + (pd.offsets.MonthEnd(0) if month else pd.offsets.YearEnd(0))
-    return {"start_date": f"{start:%Y-%m-%d}", "end_date": f"{end:%Y-%m-%d}"}
+    start, end = min(period[0] for period in found), max(period[1] for period in found)
+    if re.search(r"\bsince\b", text):
+        end = max(end, last_day)
+    return _dates(start, end)
+
+
+def _find_product(text: str, data: BusinessData) -> str | None:
+    """Return the longest product name, with or without its size, that the question contains."""
+    names = {name.lower() for name in data.products["product_name"]}
+    names |= {name.rsplit(",", 1)[0] for name in names if "," in name}
+    present = [name for name in names if name in text and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text)]
+    return max(present, key=len, default=None)
 
 
 def _mentioned(text: str, names: list[str]) -> list[str]:
@@ -485,7 +569,10 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
             and search_glossary(question):
         return "define_term", {"term": question}
 
-    selection = _find_period(text)
+    product = _find_product(text, data)
+    # Words inside a product name, such as 'Bike' in 'Hitch Rack - 4-Bike', are not categories.
+    text = text.replace(product, " ") if product else text
+    selection = _find_period(text, data.last_day)
     regions, categories = _mentioned(text, data.regions), _mentioned(text, data.categories)
     if regions:
         selection["regions"] = regions
@@ -493,7 +580,9 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
         selection["categories"] = categories
     only_category = {"categories": categories} if categories else {}
 
-    if has(r"\bprofit"):
+    if has(r"\bmargins?\b"):
+        metric = "margin"
+    elif has(r"\bprofit"):
         metric = "profit"
     elif has(r"\brevenue\b|\bsales\b|\bturnover\b"):
         metric = "revenue"
@@ -513,10 +602,14 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
 
     if has(r"\b(recommend\w*|advice|advise|suggest\w*|improve\w*|should (we|i)|what can we do|action plan)\b"):
         return "get_recommendations", {}
+    if product:
+        return "product_details", {**selection, "product": product}
     if has(r"\blow[- ]?(on |in )?stock\b|\bre-?(order|stock)\w*\b|\bout of stock\b|\brunning (out|low)\b|\bshortages?\b"):
         return "get_low_stock", {**only_category, **counted}
-    if has(r"\bstock\b|\binventory\b|\bwarehouse\b"):
+    if has(r"\bstock\b|\binventory\b|\bwarehouse\b|\bhow many (different )?products (do|are|have)\b"):
         return "get_inventory", only_category
+    if has(r"\b(customers?|clients?|suppliers?|vendors?)\b"):
+        return None  # there is no approved calculation per customer or supplier
     if has(r"\bproducts?\b|\bitems?\b|\bbest[- ]?sell\w*\b|\btop[- ]?sell\w*\b") \
             and not has(r"\bcategor(y|ies)\b"):
         single = has(r"\bwhich product\b|\bwhat product\b|\bthe (best|worst|top) (selling )?product\b")
@@ -526,6 +619,12 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
         return "compare_regions", {**selection, "metric": metric}
     if has(r"\bcategor(y|ies)\b") or len(categories) > 1:
         return "compare_categories", {**selection, "metric": metric}
+    if has(r"\b(which|what|best|worst) year\b|\byear (had|has|was|is)\b") or (
+            re.search(r"\bcompare\b|\bversus\b|\bvs\b", text) and (
+            len(set(re.findall(r"\b(?:20|19)\d{2}\b", text))) > 1 or has(r"\bthis year\b.*\blast year\b|\blast year\b.*\bthis year\b"))):
+        return "yearly_results", selection
+    if has(r"\b(which|what|worst) month\b|\bmonth (had|has|was|is)\b") or selection.get("period") == "last_2_months":
+        return "monthly_trend", selection
     if has(r"\b(yearly|annual|annually|by year|per year|each year|every year|year over year)\b"):
         return "yearly_results", selection
     if has(r"\btrends?\b|\bmonthly\b|\bover time\b|\bper month\b|\bby month\b|\beach month\b|\bbest month\b|\bseason\w*\b") \

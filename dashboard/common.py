@@ -28,6 +28,7 @@ COLUMN_LABELS = {
 }
 MONEY = {"revenue", "profit", "stock_value", "unit_cost", "value", "total_revenue"}
 PERCENT = {"margin", "growth"}
+FILTERS = ("start", "end", "regions", "categories")
 WHOLE = {"units", "orders", "stock_quantity", "low_stock_limit", "shortage", "reorder_point", "products", "quantity"}
 
 
@@ -94,14 +95,20 @@ def sidebar_filters(data: BusinessData) -> tuple[pd.DataFrame, str]:
     if st.session_state.get("filter_version") != version:  # new data makes old choices invalid
         st.session_state.update({"filter_version": version, "saved_start": first, "saved_end": last,
                                  "saved_regions": [], "saved_categories": []})
+        for name in FILTERS:
+            st.session_state.pop(f"filter_{name}", None)
     saved = st.session_state
+    # Streamlit forgets a control when another page is opened, so restore it from the saved copy.
+    for name in FILTERS:
+        if f"filter_{name}" not in saved:
+            saved[f"filter_{name}"] = saved[f"saved_{name}"]
     with st.sidebar:
         st.subheader("Filters")
-        start = st.date_input("From", saved["saved_start"], min_value=first, max_value=last)
-        end = st.date_input("To", saved["saved_end"], min_value=first, max_value=last)
-        regions = st.multiselect("Regions", data.regions, saved["saved_regions"], placeholder="All regions")
-        categories = st.multiselect("Categories", data.categories, saved["saved_categories"],
-                                    placeholder="All categories")
+        start = st.date_input("From", min_value=first, max_value=last, key="filter_start")
+        end = st.date_input("To", min_value=first, max_value=last, key="filter_end")
+        regions = st.multiselect("Regions", data.regions, placeholder="All regions", key="filter_regions")
+        categories = st.multiselect("Categories", data.categories, placeholder="All categories",
+                                    key="filter_categories")
     saved.update({"saved_start": start, "saved_end": end, "saved_regions": regions, "saved_categories": categories})
     if start > end:
         st.warning("The start date is after the end date.", icon=":material/warning:")

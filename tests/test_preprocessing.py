@@ -124,3 +124,22 @@ def test_messy_example_file():
     assert found["Missing product category"] == 1
     assert found["Missing region"] == 1
     assert (report.rows_before, report.rows_after) == (123, 115)
+
+
+def test_day_first_dates_are_read_the_same_way_in_the_whole_file(raw):
+    raw["Order Date"] = ["13/02/2024", "13/02/2024", "03/02/2024", "2024-02-05", "04.02.2024"]
+    data, report = clean(raw)
+    assert sorted(set(data["order_date"].dt.strftime("%Y-%m-%d"))) == [
+        "2024-02-03", "2024-02-04", "2024-02-05", "2024-02-13"]
+    assert issues(report)["Dates not written as YYYY-MM-DD"] == 4
+
+
+def test_mixed_day_and_month_order_is_refused(raw):
+    raw.loc[0, "Order Date"], raw.loc[1, "Order Date"] = "13/02/2024", "02/13/2024"
+    with pytest.raises(DataValidationError, match="YYYY-MM-DD"):
+        clean(raw)
+
+
+def test_dates_with_a_time_zone_are_accepted(raw):
+    raw["Order Date"] = "2024-02-05T10:00:00Z"
+    assert set(clean(raw)[0]["order_date"]) == {pd.Timestamp("2024-02-05")}

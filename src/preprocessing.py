@@ -112,13 +112,40 @@ def standardise_columns(frame: pd.DataFrame) -> pd.DataFrame:
     return renamed
 
 
+def _day_and_month_numbers(values: pd.Series) -> pd.DataFrame:
+    """Return the first two numbers of dates written like 13/02/2024, one row per such date."""
+    parts = values.dropna().astype(str).str.extract(r"^\s*(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}\b").dropna()
+    return parts.astype(int)
+
+
+def day_comes_first(values: pd.Series) -> bool:
+    """Decide for the whole column whether 03/02/2024 means 3 February or March 2.
+
+    One date such as 13/02/2024 proves that the file writes the day first. Reading each
+    date on its own would mix both orders without any warning.
+    """
+    parts = _day_and_month_numbers(values)
+    day_first, month_first = parts[0].between(13, 31).any(), parts[1].between(13, 31).any()
+    if day_first and month_first:
+        raise DataValidationError("The order dates mix day/month and month/day. Write all dates as YYYY-MM-DD.")
+    return bool(day_first)
+
+
+def _to_dates(values: pd.Series) -> pd.Series:
+    dates = pd.to_datetime(values, errors="coerce", format="mixed", dayfirst=day_comes_first(values), utc=True)
+    # ISO dates are never affected by the day-first rule.
+    iso = values.astype(str).str.match(r"\s*\d{4}-")
+    dates = dates.where(~iso, pd.to_datetime(values.where(iso), errors="coerce", format="mixed", utc=True))
+    return dates.dt.tz_convert(None).astype("datetime64[ns]").dt.normalize()
+
+
 def convert_types(frame: pd.DataFrame) -> pd.DataFrame:
     """Convert to dates, numbers and trimmed text. Unreadable values become empty."""
     data = pd.DataFrame(index=frame.index)
     for column in COLUMNS:
         values = frame[column] if column in frame.columns else pd.Series(None, index=frame.index, dtype=object)
         if column == "order_date":
-            data[column] = pd.to_datetime(values, errors="coerce", format="mixed").astype("datetime64[ns]").dt.normalize()
+            data[column] = _to_dates(values)
         elif column in NUMERIC_COLUMNS:
             numbers = pd.to_numeric(values, errors="coerce").astype("float64")
             data[column] = numbers.replace([np.inf, -np.inf], np.nan)
@@ -162,6 +189,10 @@ def clean(frame: pd.DataFrame, today: pd.Timestamp | None = None) -> tuple[pd.Da
         COLUMN_TITLES[name]: int(data[name].isna().sum()) for name in COLUMNS if name in named.columns
     }
     report.statistics_before = descriptive_statistics(data)
+
+    written = _day_and_month_numbers(named["order_date"])
+    order = "day/month/year" if day_comes_first(named["order_date"]) else "month/day/year"
+    report.add("Dates not written as YYYY-MM-DD", len(written), f"Read as {order}")
 
     duplicated = data.duplicated(keep="first")
     # Identical lines inside one order can be genuine only if a line number tells them apart;

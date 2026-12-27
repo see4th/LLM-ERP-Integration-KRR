@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import datetime
 
 import pandas as pd
-from sqlalchemy import Connection, Engine, bindparam, delete, insert, select, update
+from sqlalchemy import Connection, Engine, bindparam, delete, func, insert, select, update
 
 from database.models import Customer, ImportLog, Order, OrderItem, Product
+from src.schema import UNKNOWN
 
 IMPORT_MODES = ("replace", "add")
 ID_BATCH = 500
@@ -36,6 +37,34 @@ def _split_tables(data: pd.DataFrame) -> dict[str, pd.DataFrame]:
         "items": items[["order_id", "line_number", "product_id", "quantity", "unit_price", "discount",
                         "total_revenue", "cost", "profit"]],
     }
+
+
+def _keep_known_details(connection: Connection, products: pd.DataFrame, data: pd.DataFrame) -> pd.DataFrame:
+    """Combine new product details with the stored ones.
+
+    A file without stock or supplier columns must not erase what is already known, and a
+    file with older sales must not replace newer details.
+    """
+    stored = pd.DataFrame(connection.execute(select(Product.__table__)).mappings().all(),
+                          columns=products.columns).set_index("product_id")
+    last_sale = dict((row[0], row[1]) for row in connection.execute(
+        select(OrderItem.product_id, func.max(Order.order_date))
+        .join(Order, Order.order_id == OrderItem.order_id).group_by(OrderItem.product_id)).all())
+    new_sale = data.groupby("product_id")["order_date"].max()
+
+    def is_missing(value: object, product_id: str) -> bool:
+        return value is None or pd.isna(value) or value in (UNKNOWN, f"Product {product_id}")
+
+    rows = _records(products)
+    for row in rows:
+        product_id = row["product_id"]
+        if product_id not in stored.index:
+            continue
+        older = product_id in last_sale and new_sale[product_id].date() < last_sale[product_id]
+        for name, known in stored.loc[product_id].items():
+            if not is_missing(known, product_id) and (older or is_missing(row[name], product_id)):
+                row[name] = known
+    return pd.DataFrame(rows, columns=products.columns)
 
 
 def _upsert(connection: Connection, model: type, frame: pd.DataFrame, key: str) -> None:
@@ -71,6 +100,7 @@ def import_transactions(engine: Engine, data: pd.DataFrame, source_name: str,
             for model in (OrderItem, Order, Product, Customer):
                 connection.execute(delete(model))
         else:
+            tables["products"] = _keep_known_details(connection, tables["products"], data)
             order_ids = tables["orders"]["order_id"].tolist()
             for start in range(0, len(order_ids), ID_BATCH):
                 batch = order_ids[start:start + ID_BATCH]

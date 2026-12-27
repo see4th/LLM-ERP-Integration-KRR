@@ -6,6 +6,7 @@ from sqlalchemy.exc import OperationalError
 from database.connection import create_read_engine, create_write_engine
 from database.importer import import_transactions
 from database.queries import data_version, has_data, import_history, load_products, load_sales
+from src.preprocessing import clean
 
 
 @pytest.fixture
@@ -85,3 +86,22 @@ def test_wrong_input_is_refused(engines, cleaned):
         import_transactions(writer, cleaned.head(0), "a.csv")
     with pytest.raises(ValueError):
         create_read_engine("mysql://localhost/x")
+
+
+def test_add_never_erases_known_product_details(engines, cleaned):
+    writer, reader = engines
+    import_transactions(writer, cleaned, "a.csv")
+    before = load_products(reader).set_index("product_id").loc["P1"]
+    bare = clean(pd.DataFrame({"Order ID": ["10"], "Order Date": ["2025-03-01"], "Product ID": ["P1"],
+                               "Quantity": ["1"], "Unit Price": ["100"]}))[0]
+    import_transactions(writer, bare, "without_stock.csv", "add")
+    assert load_products(reader).set_index("product_id").loc["P1"].equals(before)
+
+
+def test_add_older_sales_keeps_the_newer_stock(engines, cleaned):
+    writer, reader = engines
+    import_transactions(writer, cleaned, "a.csv")
+    old = cleaned[cleaned["order_id"] == "2"].assign(
+        order_id="11", order_date=pd.Timestamp("2024-01-01"), stock_quantity=999.0)
+    import_transactions(writer, old, "old.csv", "add")
+    assert load_products(reader).set_index("product_id").loc["P1", "stock_quantity"] == 5

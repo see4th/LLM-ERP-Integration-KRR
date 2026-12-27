@@ -167,7 +167,8 @@ def _trend_chart(report: BusinessReport) -> Figure:
             axis.plot(report.months["month"], report.months[column], color=color, linewidth=2, label=label,
                       marker="o" if len(report.months) == 1 else None)
     axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _: compact_money(value, report.currency)))
-    axis.legend(frameon=False, loc="upper left", ncols=2, bbox_to_anchor=(0, 1.16), fontsize=9)
+    if axis.lines:
+        axis.legend(frameon=False, loc="upper left", ncols=2, bbox_to_anchor=(0, 1.16), fontsize=9)
     axis.grid(axis="y", color=LINE, linewidth=0.8)
     axis.set_axisbelow(True)
     axis.spines[["top", "right", "left"]].set_visible(False)
@@ -183,7 +184,6 @@ def report_to_pdf(report: BusinessReport) -> bytes:
     title = ParagraphStyle("title", parent=body, fontName=FONT_BOLD, fontSize=18, leading=24)
     heading = ParagraphStyle("heading", parent=body, fontName=FONT_BOLD, fontSize=12, leading=16,
                              spaceBefore=12, spaceAfter=6, keepWithNext=1)
-    intro = ParagraphStyle("intro", parent=quiet, keepWithNext=1)
     cell = ParagraphStyle("cell", parent=body, fontSize=8, leading=10)
     right = ParagraphStyle("right", parent=cell, alignment=2)
     symbol, buffer = report.currency, io.BytesIO()
@@ -239,16 +239,17 @@ def report_to_pdf(report: BusinessReport) -> bytes:
         story.append(table(["Low-stock product", "Supplier", "In stock", "Limit"], rows, [0.42, 0.32, 0.13, 0.13], 2))
         if len(report.low_stock) > 20:
             story.append(text(f"Showing the 20 most urgent of {len(report.low_stock)} products.", quiet))
-    story.append(text("Recommendations", heading))
-    story.append(text(f"Suggestions from fixed business rules, not calculated facts. Based on: {report.advice_scope}.",
-                      intro))
-    for item in report.recommendations:
+    # The heading travels with the first recommendation, so it is never alone at the end of a page.
+    opening = [text("Recommendations", heading),
+               text("Suggestions from fixed business rules, not calculated facts. "
+                    f"Based on: {report.advice_scope}.", quiet)]
+    for index, item in enumerate(report.recommendations):
         story.append(KeepTogether([
-            Spacer(1, 6),
+            *(opening if index == 0 else []), Spacer(1, 6),
             Paragraph(f'<font name="{FONT_BOLD}">{escape(item.title)}</font> ({escape(item.priority)} priority)', body),
             text(f"Evidence: {item.evidence}"), text(f"Suggested action: {item.action}")]))
     if not report.recommendations:
-        story.append(text("No rule found a problem in the current data."))
+        story += [*opening, text("No rule found a problem in the current data.")]
 
     def footer(canvas, _document) -> None:
         canvas.saveState()
