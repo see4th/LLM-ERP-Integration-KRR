@@ -1,0 +1,13 @@
+[
+  {"term": "Total revenue", "aliases": ["revenue", "sales", "turnover", "total sales"], "definition": "The value of all counted order lines: quantity x unit price x (1 - discount). Cancelled, rejected and returned orders are not counted. Tax and shipping are not included."},
+  {"term": "Average order value", "aliases": ["aov", "order value", "average order"], "definition": "Total revenue divided by the number of different orders."},
+  {"term": "Total profit", "aliases": ["profit", "gross profit", "earnings"], "definition": "Revenue minus product cost, for order lines whose cost is known. Rent, salaries and other company costs are not included, so this is gross profit and not net profit."},
+  {"term": "Profit margin", "aliases": ["margin", "gross margin"], "definition": "Total profit divided by the revenue of the same order lines, as a percentage. A margin of 10% means the company keeps 10 cents of each dollar sold after paying for the product."},
+  {"term": "Monthly sales growth", "aliases": ["growth", "month over month", "sales growth"], "definition": "The change in revenue from one calendar month to the next, as a percentage of the earlier month."},
+  {"term": "Reorder point", "aliases": ["reorder level", "restock level"], "definition": "The stock quantity at which a product should be ordered again. Each product can have its own reorder point."},
+  {"term": "Low stock", "aliases": ["low-stock", "shortage", "low stock limit"], "definition": "A product is low on stock when its quantity is at or below its reorder point. When it has no reorder point, the general threshold in the settings is used. A quantity of zero is shown as out of stock."},
+  {"term": "Stock value", "aliases": ["inventory value"], "definition": "Units in stock multiplied by the most recent unit cost of each product. Products that have no stock record are left out."},
+  {"term": "Outlier", "aliases": ["outliers", "unusual value"], "definition": "A value far outside the usual range: more than 1.5 times the interquartile range below the first quartile or above the third. Outliers are reported but not removed, because a very large order can be genuine."},
+  {"term": "ERP", "aliases": ["enterprise resource planning", "erp system"], "definition": "Enterprise Resource Planning: one system in which a company keeps its orders, products, stock, purchasing and finance data."},
+  {"term": "LLM", "aliases": ["large language model", "language model"], "definition": "Large Language Model: an AI model that reads and writes text. In this application it chooses which calculation to run and explains the result. It does not calculate the numbers itself."}
+]

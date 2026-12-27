@@ -1,0 +1,124 @@
+Order ID,Order Date,Customer ID,Product ID,Product Name,Product Category,Quantity,Unit Price,Discount,Total Revenue,Cost,Profit,Stock Quantity,Reorder Point,Supplier,Region,Order Status
+43659,2022-05-30,29825,776,"Mountain-100 Black, 42",Bikes,1,2024.994,0.0,2024.99,1898.09,126.9,194,75,,Southeast,Shipped
+43659,2022-05-30,29825,777,"Mountain-100 Black, 44",Bikes,3,2024.994,0.0,6074.98,5694.28,380.7,149,75,,Southeast,Shipped
+43659,2022-05-30,29825,778,"Mountain-100 Black, 48",Bikes,1,2024.994,0.0,2024.99,1898.09,126.9,153,75,,Southeast,Shipped
+43659,not a date,29825,771,"Mountain-100 Silver, 38",Bikes,1,2039.994,0.0,2039.99,1912.15,127.84,149,75,,Southeast,Shipped
+43659,2022-05-30,29825,772,"Mountain-100 Silver, 42",Bikes,1,2039.994,0.0,2039.99,1912.15,127.84,153,75,,Southeast,Shipped
+43659,2022-05-30,29825,773,"Mountain-100 Silver, 44",Bikes,2,2039.994,0.0,4079.99,3824.31,255.68,158,75,,Southeast,Shipped
+43659,2022-05-30,29825,774,"Mountain-100 Silver, 48",Bikes,1,2039.994,0.0,2039.99,1912.15,127.84,164,75,,Southeast,Shipped
+43659,2022-05-30,29825,714,"Long-Sleeve Logo Jersey, M",Clothing,3,28.8404,0.0,86.52,95.17,-8.65,180,3,Integrated Sport Products,Southeast,Shipped
+43659,2022-05-30,29825,716,"Long-Sleeve Logo Jersey, XL",Clothing,three,28.8404,0.0,28.84,31.72,-2.88,252,3,Integrated Sport Products,Southeast,Shipped
+43659,2022-05-30,29825,709,"Mountain Bike Socks, M",Clothing,6,5.7,0.0,34.2,20.38,13.82,180,3,Jeff's Sporting Goods,Southeast,Shipped
+43659,2022-05-30,29825,712,AWC Logo Cap,Clothing,2,5.1865,0.0,10.37,11.41,-1.04,288,3,Integrated Sport Products,Southeast,Shipped
+43659,2022-05-30,29825,711,"Sport-100 Helmet, Blue",Accessories,4,20.1865,0.0,80.75,48.11,32.64,216,3,G & K Bicycle Corp.,Southeast,Shipped
+43719,2022-06-04,27612,751,"Road-150 Red, 48",,1,3578.27,0.0,3578.27,2171.29,1406.98,140,75,,Southwest,Shipped
+43779,2022-06-18,25252,762,"Road-650 Red, 44",Bikes,1,699.0982,0.0,699.1,413.15,285.95,137,75,,Australia,Shipped
+43839,2022-06-29,27673,750,"Road-150 Red, 44",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,223,75,,Northwest,Shipped
+43899,2022-06-30,29906,716,"Long-Sleeve Logo Jersey, XL",Clothing,2,28.8404,0.0,57.68,63.45,-5.77,252,3,Integrated Sport Products,,Shipped
+43899,2022-06-30,29906,761,"Road-650 Red, 62",Bikes,1,419.4589,0.0,419.46,413.15,6.31,148,75,,Central,Shipped
+43899,2022-06-30,29906,765,"Road-650 Black, 58",Bikes,2,419.4589,0.0,838.92,826.29,12.63,134,75,,Central,Shipped
+43899,2022-06-30,29906,738,"LL Road Frame - Black, 52",Components,2,178.5808,0.0,357.16,352.4,4.76,,375,,Central,Shipped
+43899,2022-06-30,29906,760,"Road-650 Red, 60",Bikes,1,419.4589,0.0,419.46,413.15,6.31,185,75,,Central,Shipped
+43899,2022-06-30,29906,755,"Road-450 Red, 60",Bikes,2,874.794,0.0,999999.0,1769.42,-19.83,137,75,,Central,Shipped
+43899,2022-06-30,29906,753,"Road-150 Red, 56",Bikes,1,2146.962,0.0,2146.96,2171.29,-24.33,163,75,,Central,Shipped
+43899,2022-06-30,29906,732,"ML Road Frame - Red, 48",Components,1,356.898,0.0,356.9,352.14,4.76,,375,,Central,Shipped
+43899,2022-06-30,29906,758,"Road-450 Red, 52",Bikes,2,874.794,0.0,1749.59,1769.42,-19.83,165,75,,Central,Shipped
+43899,2022-06-30,29906,770,"Road-650 Black, 52",Bikes,2,419.4589,0.0,838.92,826.29,12.63,227,75,,Central,Shipped
+43899,2022-06-30,29906,762,"Road-650 Red, 44",Bikes,-2,419.4589,0.0,419.46,413.15,6.31,137,75,,Central,Shipped
+43899,2022-06-30,29906,763,"Road-650 Red, 48",Bikes,2,419.4589,0.0,838.92,826.29,12.63,223,75,,Central,Shipped
+43899,2022-06-30,29906,754,"Road-450 Red, 58",Bikes,2,874.794,0.0,1749.59,1769.42,-19.83,148,75,,Central,Shipped
+43959,2022-07-08,11035,775,"Mountain-100 Black, 38",Bikes,1,3374.99,0.0,3374.99,1898.09,1476.9,155,75,,Australia,Shipped
+44019,2022-07-20,16701,749,"Road-150 Red, 62",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,133,75,,Australia,Shipped
+44079,2022-07-31,29967,,"Road-450 Red, 58",Bikes,2,874.794,0.0,1749.59,1769.42,-19.83,148,75,,Central,Shipped
+44079,2022-07-31,29967,756,"Road-450 Red, 44",Bikes,2,874.794,0.0,1749.59,1769.42,-19.83,129,75,,Central,Shipped
+44079,2022-07-31,29967,770,"Road-650 Black, 52",Bikes,2,419.4589,0.0,838.92,826.29,12.63,227,75,,Central,Shipped
+44079,2022-07-31,29967,768,"Road-650 Black, 44",Bikes,2,419.4589,0.0,838.92,826.29,12.63,148,75,,Central,Shipped
+44079,2022-07-31,29967,707,"Sport-100 Helmet, Red",Accessories,4,20.1865,0.0,80.75,48.11,32.64,288,3,G & K Bicycle Corp.,Central,Shipped
+44079,2022-07-31,29967,729,"LL Road Frame - Red, 60",Components,3,183.9382,0.0,551.81,544.46,7.35,,375,,  Central ,Shipped
+44079,2022-07-31,29967,755,"Road-450 Red, 60",Bikes,3,874.794,0.0,2624.38,2654.12,-29.74,137,75,,Central,Shipped
+44079,2022-07-31,29967,763,"Road-650 Red, 48",Bikes,4,419.4589,0.0,1677.84,1652.59,25.25,223,75,,Central,Shipped
+44079,2022-07-31,29967,708,"Sport-100 Helmet, Black",Accessories,2,20.1865,0.0,40.37,24.06,16.31,324,3,G & K Bicycle Corp.,Central,Shipped
+44079,2022-07-31,29967,761,"Road-650 Red, 62",Bikes,4,419.4589,0.0,1677.84,1652.59,25.25,148,75,,Central,Shipped
+44079,2199-01-01,29967,753,"Road-150 Red, 56",Bikes,2,2146.962,0.0,4293.92,4342.59,-48.67,163,75,,Central,Shipped
+44079,2022-07-31,29967,732,"ML Road Frame - Red, 48",Components,1,356.898,0.0,356.9,352.14,4.76,,375,,Central,Shipped
+44079,2022-07-31,29967,714,"Long-Sleeve Logo Jersey, M",Clothing,5,28.8404,0.0,144.2,158.62,-14.42,180,3,Integrated Sport Products,Central,Shipped
+44079,2022-07-31,29967,712,AWC Logo Cap,Clothing,4,5.1865,0.0,20.75,22.82,-2.07,288,3,Integrated Sport Products,Central,Shipped
+44079,2022-07-31,29967,725,"LL Road Frame - Red, 44",Components,1,183.9382,0.0,183.94,181.49,2.45,,375,,Central,Shipped
+44079,2022-07-31,29967,765,"Road-650 Black, 58",Bikes,4,419.4589,0.0,1677.84,1652.59,25.25,134,75,,Central,Shipped
+44079,2022-07-31,29967,722,"LL Road Frame - Black, 58",Components,1,178.5808,0.0,178.58,176.2,2.38,,375,,Central,Shipped
+44079,2022-07-31,29967,716,"Long-Sleeve Logo Jersey, XL",Clothing,2,28.8404,0.0,57.68,63.45,-5.77,252,3,Integrated Sport Products,Central,Shipped
+44079,2022-07-31,29967,738,"LL Road Frame - Black, 52",Components,1,178.5808,0.0,178.58,176.2,2.38,,375,,Central,Shipped
+44079,2022-07-31,29967,762,"Road-650 Red, 44",Bikes,5,419.4589,0.0,2097.29,2065.73,31.56,137,75,,Central,Shipped
+44079,2022-07-31,29967,730,"LL Road Frame - Red, 62",Components,1,183.9382,0.0,183.94,181.49,2.45,,375,,Central,Shipped
+44079,2022-07-31,29967,726,"LL Road Frame - Red, 48",Components,3,183.9382,0.0,551.81,544.46,7.35,,375,,Central,Shipped
+44079,2022-07-31,29967,711,"Sport-100 Helmet, Blue",Accessories,3,20.1865,0.0,60.56,36.08,24.48,216,3,G & K Bicycle Corp.,Central,Shipped
+44079,2022-07-31,29967,760,"Road-650 Red, 60",Bikes,5,419.4589,0.0,2097.29,2065.73,31.56,185,75,,Central,Shipped
+44079,2022-07-31,29967,715,"Long-Sleeve Logo Jersey, L",Clothing,4,28.8404,0.0,115.36,126.9,-11.54,216,3,Integrated Sport Products,Central,Shipped
+44079,2022-07-31,29967,766,"Road-650 Black, 60",Bikes,2,419.4589,0.0,838.92,826.29,12.63,165,75,,Central,Shipped
+44079,2022-07-31,29967,764,"Road-650 Red, 52",Bikes,2,419.4589,0.0,838.92,826.29,12.63,140,75,,Central,Shipped
+44139,2022-08-01,13792,750,"Road-150 Red, 44",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,223,75,,United Kingdom,Shipped
+44199,2022-08-14,17259,752,"Road-150 Red, 52",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,128,75,,Australia,Shipped
+44259,2022-08-26,28171,751,"Road-150 Red, 48",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,140,75,,Northwest,Shipped
+44319,2022-08-30,29549,778,"Mountain-100 Black, 48",Bikes,2,2024.994,0.0,4049.99,3796.19,253.8,153,75,,Southeast,Shipped
+44319,2022-08-30,29549,716,"Long-Sleeve Logo Jersey, XL",Clothing,1,28.8404,0.0,28.84,31.72,-2.88,252,3,Integrated Sport Products,Southeast,Shipped
+44319,2022-08-30,29549,708,"Sport-100 Helmet, Black",Accessories,2,20.1865,0.0,40.37,24.06,16.31,324,3,G & K Bicycle Corp.,Southeast,Shipped
+44319,2022-08-30,29549,707,"Sport-100 Helmet, Red",Accessories,1,20.1865,0.0,20.19,12.03,8.16,288,3,G & K Bicycle Corp.,Southeast,Shipped
+44319,2022-08-30,29549,711,"Sport-100 Helmet, Blue",Accessories,2,20.1865,0.0,40.37,24.06,16.31,216,3,G & K Bicycle Corp.,Southeast,Shipped
+44319,2022-08-30,29549,776,"Mountain-100 Black, 42",Bikes,4,2024.994,0.0,8099.98,7592.38,507.6,194,75,,Southeast,Shipped
+44319,2022-08-30,29549,715,"Long-Sleeve Logo Jersey, L",Clothing,4,28.8404,0.0,115.36,126.9,-11.54,216,3,Integrated Sport Products,Southeast,Shipped
+44319,2022-08-30,29549,775,"Mountain-100 Black, 38",Bikes,2,2024.994,0.0,4049.99,3796.19,253.8,155,75,,Southeast,Shipped
+44319,2022-08-30,29549,741,"HL Mountain Frame - Silver, 48",Components,1,818.7,0.0,818.7,706.81,111.89,,375,,Southeast,Shipped
+44319,2022-08-30,29549,712,AWC Logo Cap,Clothing,1,5.1865,0.0,5.19,5.71,-0.52,288,3,Integrated Sport Products,Southeast,Shipped
+44319,2022-08-30,29549,777,"Mountain-100 Black, 44",Bikes,6,2024.994,0.0,12149.96,11388.57,761.39,149,75,,Southeast,Shipped
+44319,2022-08-30,29549,748,"HL Mountain Frame - Silver, 38",Components,1,722.5949,0.0,722.59,623.84,98.75,738,375,,Southeast,Shipped
+44319,2022-08-30,29549,714,"Long-Sleeve Logo Jersey, M",Clothing,1,28.8404,0.0,28.84,31.72,-2.88,180,3,Integrated Sport Products,Southeast,Shipped
+44319,2022-08-30,29549,773,"Mountain-100 Silver, 44",Bikes,2,2039.994,0.0,4079.99,3824.31,255.68,158,75,,Southeast,Shipped
+44379,2022-09-09,11080,778,"Mountain-100 Black, 48",Bikes,1,3374.99,0.0,3374.99,1898.09,1476.9,153,75,,Australia,Shipped
+44439,2022-09-21,14195,749,"Road-150 Red, 62",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,133,75,,United Kingdom,Shipped
+44499,2022-09-30,29680,778,"Mountain-100 Black, 48",Bikes,3,2024.994,0.0,6074.98,5694.28,380.7,153,75,,Canada,Shipped
+44499,2022-09-30,29680,772,"Mountain-100 Silver, 42",Bikes,1,2039.994,0.0,2039.99,1912.15,127.84,153,75,,Canada,Shipped
+44499,2022-09-30,29680,776,"Mountain-100 Black, 42",Bikes,2,2024.994,0.0,4049.99,3796.19,253.8,194,75,,Canada,Shipped
+44499,2022-09-30,29680,710,"Mountain Bike Socks, L",Clothing,1,5.7,0.0,5.7,3.4,2.3,216,3,Jeff's Sporting Goods,Canada,Shipped
+44559,2022-09-30,29791,708,"Sport-100 Helmet, Black",Accessories,3,20.1865,0.0,60.56,36.08,24.48,324,3,G & K Bicycle Corp.,Northeast,Shipped
+44559,2022-09-30,29791,707,"Sport-100 Helmet, Red",Accessories,1,20.1865,0.0,20.19,12.03,8.16,288,3,G & K Bicycle Corp.,Northeast,Shipped
+44559,2022-09-30,29791,762,"Road-650 Red, 44",Bikes,3,419.4589,0.0,1258.38,1239.44,18.94,137,75,,Northeast,Shipped
+44559,2022-09-30,29791,726,"LL Road Frame - Red, 48",Components,2,183.9382,0.0,367.88,362.97,4.91,,375,,Northeast,Shipped
+44559,2022-09-30,29791,756,"Road-450 Red, 44",Bikes,2,874.794,0.0,1749.59,1769.42,-19.83,129,75,,Northeast,Shipped
+44559,2022-09-30,29791,760,"Road-650 Red, 60",Bikes,3,419.4589,0.0,1258.38,1239.44,18.94,185,75,,Northeast,Shipped
+44559,2022-09-30,29791,730,"LL Road Frame - Red, 62",Components,1,183.9382,0.0,183.94,181.49,2.45,,375,,Northeast,Shipped
+44559,2022-09-30,29791,754,"Road-450 Red, 58",Bikes,3,874.794,0.0,2624.38,2654.12,-29.74,148,75,,Northeast,Shipped
+44559,2022-09-30,29791,765,"Road-650 Black, 58",Bikes,4,419.4589,0.0,1677.84,1652.59,25.25,134,75,,Northeast,Shipped
+44559,2022-09-30,29791,714,"Long-Sleeve Logo Jersey, M",Clothing,2,28.8404,0.0,57.68,63.45,-5.77,180,3,Integrated Sport Products,Northeast,Shipped
+44559,2022-09-30,29791,716,"Long-Sleeve Logo Jersey, XL",Clothing,1,28.8404,0.0,28.84,31.72,-2.88,252,3,Integrated Sport Products,Northeast,Shipped
+44559,2022-09-30,29791,749,"Road-150 Red, 62",Bikes,2,2146.962,0.0,4293.92,4342.59,-48.67,133,75,,Northeast,Shipped
+44559,2022-09-30,29791,722,"LL Road Frame - Black, 58",Components,2,178.5808,0.0,357.16,352.4,4.76,,375,,Northeast,Shipped
+44559,2022-09-30,29791,715,"Long-Sleeve Logo Jersey, L",Clothing,6,28.8404,0.0,173.04,190.35,-17.31,216,3,Integrated Sport Products,Northeast,Shipped
+44559,2022-09-30,29791,768,"Road-650 Black, 44",Bikes,1,419.4589,0.0,419.46,413.15,6.31,148,75,,Northeast,Shipped
+44559,2022-09-30,29791,725,"LL Road Frame - Red, 44",Components,3,183.9382,0.0,551.81,544.46,7.35,,375,,Northeast,Shipped
+44559,2022-09-30,29791,758,"Road-450 Red, 52",Bikes,2,874.794,0.0,1749.59,1769.42,-19.83,165,75,,Northeast,Shipped
+44559,2022-09-30,29791,766,"Road-650 Black, 60",Bikes,1,419.4589,0.0,419.46,413.15,6.31,165,75,,Northeast,Shipped
+44559,2022-09-30,29791,738,"LL Road Frame - Black, 52",Components,1,178.5808,0.0,178.58,176.2,2.38,,375,,Northeast,Shipped
+44559,2022-09-30,29791,712,AWC Logo Cap,Clothing,4,5.1865,0.0,20.75,22.82,-2.07,288,3,Integrated Sport Products,Northeast,Shipped
+44619,2022-10-08,13789,751,"Road-150 Red, 48",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,140,75,,Germany,Shipped
+44679,2022-10-17,11106,773,"Mountain-100 Silver, 44",Bikes,1,3399.99,0.0,3399.99,1912.15,1487.84,158,75,,Australia,Shipped
+44739,2022-10-29,18202,751,"Road-150 Red, 48",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,140,75,,Australia,Shipped
+44799,2022-10-30,29642,747,"HL Mountain Frame - Black, 38",Components,2,714.7043,0.0,1429.41,1234.06,195.35,834,375,,Southeast,Shipped
+44799,2022-10-30,29642,773,"Mountain-100 Silver, 44",Bikes,3,2039.994,0.0,6119.98,5736.46,383.52,158,75,,Southeast,Shipped
+44799,2022-10-30,29642,745,"HL Mountain Frame - Black, 48",Components,2,809.76,0.0,1619.52,1398.19,221.33,,375,,Southeast,Shipped
+44799,2022-10-30,29642,778,"Mountain-100 Black, 48",Bikes,2,2024.994,0.0,4049.99,3796.19,253.8,153,75,,Southeast,Shipped
+44799,2022-10-30,29642,709,"Mountain Bike Socks, M",Clothing,3,5.7,0.0,17.1,10.19,6.91,180,3,Jeff's Sporting Goods,Southeast,Shipped
+44799,2022-10-30,29642,741,"HL Mountain Frame - Silver, 48",Components,3,818.7,0.0,2456.1,2120.43,335.67,,375,,Southeast,Shipped
+44799,2022-10-30,29642,777,"Mountain-100 Black, 44",Bikes,3,2024.994,0.0,6074.98,5694.28,380.7,149,75,,Southeast,Shipped
+44799,2022-10-30,29642,776,"Mountain-100 Black, 42",Bikes,5,2024.994,0.0,10124.97,9490.47,634.5,194,75,,Southeast,Shipped
+44799,2022-10-30,29642,743,"HL Mountain Frame - Black, 42",Components,1,714.7043,0.0,714.7,617.03,97.67,,375,,Southeast,Shipped
+44799,2022-10-30,29642,775,"Mountain-100 Black, 38",Bikes,4,2024.994,0.0,8099.98,7592.38,507.6,155,75,,Southeast,Shipped
+44859,2022-11-06,18495,749,"Road-150 Red, 62",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,133,75,,Australia,Shipped
+44919,2022-11-14,29017,749,"Road-150 Red, 62",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,133,75,,Northwest,Shipped
+44979,2022-11-21,18469,749,"Road-150 Red, 62",Bikes,1,3578.27,0.0,3578.27,2171.29,1406.98,133,75,,Australia,Shipped
+45039,2022-11-30,29994,762,"Road-650 Red, 44",Bikes,2,419.4589,0.0,838.92,826.29,12.63,137,75,,Canada,Shipped
+45039,2022-11-30,29994,725,"LL Road Frame - Red, 44",Components,2,183.9382,0.0,367.88,362.97,4.91,,375,,Canada,Shipped
+45039,2022-11-30,29994,763,"Road-650 Red, 48",Bikes,1,419.4589,0.0,419.46,413.15,6.31,223,75,,Canada,Shipped
+45039,2022-11-30,29994,729,"LL Road Frame - Red, 60",Components,1,183.9382,0.0,183.94,181.49,2.45,,375,,Canada,Shipped
+44079,2022-07-31,29967,730,"LL Road Frame - Red, 62",Components,1,183.9382,0.0,183.94,181.49,2.45,,375,,Central,Shipped
+44079,2022-07-31,29967,726,"LL Road Frame - Red, 48",Components,3,183.9382,0.0,551.81,544.46,7.35,,375,,Central,Shipped
+44079,2022-07-31,29967,711,"Sport-100 Helmet, Blue",Accessories,3,20.1865,0.0,60.56,36.08,24.48,216,3,G & K Bicycle Corp.,Central,Shipped

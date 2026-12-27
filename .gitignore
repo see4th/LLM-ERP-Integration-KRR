@@ -1,0 +1,23 @@
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated data (rebuild with scripts/setup_database.py)
+data/processed/*
+!data/processed/.gitkeep
+*.db
+*.db-journal
+
+# Editor and system files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

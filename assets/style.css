@@ -1,0 +1,17 @@
+/* Enterprise look on top of the Streamlit theme in .streamlit/config.toml */
+.block-container { padding-top: 3.2rem; padding-bottom: 3rem; max-width: 1280px; }
+h1 { font-size: 1.75rem !important; font-weight: 650 !important; letter-spacing: -0.01em; padding-bottom: 0 !important; }
+h2, h3 { font-weight: 600 !important; }
+
+[data-testid="stSidebar"] { border-right: 1px solid #e3e7ed; }
+
+[data-testid="stMetric"] { background: #ffffff; border: 1px solid #e3e7ed; border-radius: 10px; padding: 14px 16px; }
+[data-testid="stMetricLabel"] { color: #5b6675; }
+[data-testid="stMetricValue"] { font-size: 1.5rem; font-weight: 600; }
+
+[data-testid="stPlotlyChart"] { background: #ffffff; border: 1px solid #e3e7ed; border-radius: 10px; overflow: hidden; }
+
+.mode-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+.mode-demo { background: #fdf0d5; color: #7a4b00; }
+.mode-ai { background: #ddebfb; color: #0e3d7e; }
+.block-label { font-size: 0.78rem; font-weight: 600; color: #5b6675; margin: 0.4rem 0 0.2rem; }

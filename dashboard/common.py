@@ -1,0 +1,145 @@
+"""Parts shared by all pages: data loading, filters, cards, charts and tables."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
+
+from config.settings import PROJECT_ROOT, RAW_DATA_FILE, Settings, load_settings
+from database import queries
+from database.connection import create_read_engine, create_write_engine
+from scripts.setup_database import load_bundled_dataset
+from src.analytics import SalesFilter, apply_filter
+from src.query_engine import BusinessData
+
+COLUMN_LABELS = {
+    "product_id": "Product ID", "product_name": "Product", "product_category": "Category", "supplier": "Supplier",
+    "region": "Region", "order_id": "Order", "order_date": "Date", "customer_id": "Customer",
+    "order_status": "Status", "revenue": "Revenue", "profit": "Profit", "margin": "Margin", "units": "Units",
+    "orders": "Orders", "month": "Month", "year": "Year", "growth": "Growth", "stock_quantity": "In stock",
+    "low_stock_limit": "Low-stock limit", "shortage": "Below limit by", "stock_status": "Stock status",
+    "stock_value": "Stock value", "unit_cost": "Unit cost", "reorder_point": "Reorder point",
+    "products": "Products", "value": "Stock value", "quantity": "Quantity", "total_revenue": "Revenue",
+}
+MONEY = {"revenue", "profit", "stock_value", "unit_cost", "value", "total_revenue"}
+PERCENT = {"margin", "growth"}
+WHOLE = {"units", "orders", "stock_quantity", "low_stock_limit", "shortage", "reorder_point", "products", "quantity"}
+
+
+@st.cache_resource
+def get_settings() -> Settings:
+    return load_settings()
+
+
+@st.cache_resource
+def get_write_engine() -> Engine:
+    """Engine for imports. Creating it also creates missing tables."""
+    return create_write_engine(get_settings().database_url)
+
+
+@st.cache_resource
+def get_read_engine() -> Engine:
+    get_write_engine()
+    return create_read_engine(get_settings().database_url)
+
+
+@st.cache_resource(max_entries=2, show_spinner="Loading business data...")
+def _load_business_data(version: int, database_url: str) -> BusinessData:
+    """Load the data once per import. All pages share it and must not change it."""
+    settings, engine = get_settings(), get_read_engine()
+    return BusinessData(queries.load_sales(engine), queries.load_products(engine), settings.low_stock_method,
+                        settings.low_stock_threshold, settings.currency_symbol)
+
+
+def load_data_or_stop() -> BusinessData:
+    """Return the business data, or show what to do when there is none."""
+    try:
+        engine = get_read_engine()
+        ready = queries.has_data(engine)
+        if ready:
+            return _load_business_data(queries.data_version(engine), get_settings().database_url)
+    except (SQLAlchemyError, ValueError):
+        st.error("The database could not be opened. Check DATABASE_URL in the .env file.", icon=":material/error:")
+        st.stop()
+    st.info("The database is empty. Load the included AdventureWorks sample data, "
+            "or upload your own CSV file on the Data Management page.", icon=":material/database:")
+    if not RAW_DATA_FILE.exists():
+        st.warning("The included dataset file is missing. Run: python scripts/build_dataset.py")
+    elif st.button("Load the included sample data", type="primary"):
+        with st.spinner("Cleaning and importing about 121,000 order lines..."):
+            load_bundled_dataset(get_settings().database_url)
+        st.rerun()
+    st.stop()
+
+
+def page_header(title: str, description: str) -> None:
+    st.title(title)
+    st.caption(description)
+
+
+def apply_style() -> None:
+    css = (PROJECT_ROOT / "assets" / "style.css").read_text(encoding="utf-8")
+    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+
+
+def sidebar_filters(data: BusinessData) -> tuple[pd.DataFrame, str]:
+    """Show the shared filters and return the matching sales and a description."""
+    first, last = data.first_day.date(), data.last_day.date()
+    version = queries.data_version(get_read_engine())
+    if st.session_state.get("filter_version") != version:  # new data makes old choices invalid
+        st.session_state.update({"filter_version": version, "saved_start": first, "saved_end": last,
+                                 "saved_regions": [], "saved_categories": []})
+    saved = st.session_state
+    with st.sidebar:
+        st.subheader("Filters")
+        start = st.date_input("From", saved["saved_start"], min_value=first, max_value=last)
+        end = st.date_input("To", saved["saved_end"], min_value=first, max_value=last)
+        regions = st.multiselect("Regions", data.regions, saved["saved_regions"], placeholder="All regions")
+        categories = st.multiselect("Categories", data.categories, saved["saved_categories"],
+                                    placeholder="All categories")
+    saved.update({"saved_start": start, "saved_end": end, "saved_regions": regions, "saved_categories": categories})
+    if start > end:
+        st.warning("The start date is after the end date.", icon=":material/warning:")
+        st.stop()
+    selected = apply_filter(data.sales, SalesFilter(
+        pd.Timestamp(start), pd.Timestamp(end), tuple(regions), tuple(categories)))
+    if selected.empty:
+        st.warning("No sales match these filters. Choose a longer period or more regions.", icon=":material/search_off:")
+        st.stop()
+    description = f"{', '.join(regions) or 'All regions'}; {', '.join(categories) or 'all categories'}"
+    return selected, description
+
+
+def kpi_cards(cards: list[tuple[str, str, str | None, str | None]]) -> None:
+    """Show cards of (label, value, change, help text) in one row."""
+    for column, (label, value, change, help_text) in zip(st.columns(len(cards)), cards):
+        column.metric(label, value, change, help=help_text)
+
+
+def show_chart(figure: go.Figure, key: str) -> None:
+    st.plotly_chart(figure, width="stretch", key=key, theme=None, config={"displaylogo": False})
+
+
+def show_table(table: pd.DataFrame, symbol: str = "$", height: int | None = None) -> None:
+    """Show a table with readable headers, separators, currency and percentages."""
+    view = table.rename(columns=COLUMN_LABELS)
+    formats: dict[str, Callable | str] = {}
+    for column in table.columns:
+        label = COLUMN_LABELS.get(column, column)
+        if column in MONEY:
+            formats[label] = lambda value: f"-{symbol}{-value:,.2f}" if value < 0 else f"{symbol}{value:,.2f}"
+        elif column in PERCENT:
+            formats[label] = "{:.1f}%"
+        elif column in WHOLE:
+            formats[label] = "{:,.0f}"
+        elif column == "month":
+            formats[label] = "{:%Y-%m}"
+        elif column in ("order_date", "imported_at"):
+            formats[label] = "{:%Y-%m-%d}"
+    options = {"height": height} if height else {}
+    st.dataframe(view.style.format(formats, na_rep="Unknown"), hide_index=True, width="stretch", **options)

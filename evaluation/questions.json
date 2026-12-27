@@ -1,0 +1,17 @@
+[
+  {"question": "What are the total sales this month?", "expect": "month_revenue"},
+  {"question": "Which product generates the highest revenue?", "expect": "top_revenue_product"},
+  {"question": "Show me the top five selling products.", "expect": "top_five_units"},
+  {"question": "Which products have low stock?", "expect": "low_stock"},
+  {"question": "Compare sales between different regions.", "expect": "regions"},
+  {"question": "What is the average profit margin?", "expect": "margin"},
+  {"question": "Analyze the monthly sales trend.", "expect": "best_and_worst_month"},
+  {"question": "Give me recommendations to improve business performance.", "expect": "loss_makers"},
+  {"question": "What is the total revenue?", "expect": "revenue"},
+  {"question": "How many orders do we have?", "expect": "orders"},
+  {"question": "What is the average order value?", "expect": "average_order"},
+  {"question": "What was the profit in Canada in March 2024?", "expect": "canada_profit"},
+  {"question": "Which product category has the highest profit?", "expect": "top_category_profit"},
+  {"question": "What was the revenue in 2023?", "expect": "revenue_2023"},
+  {"question": "Show the worst product by profit in 2024", "expect": "worst_profit_2024"}
+]
