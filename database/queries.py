@@ -8,6 +8,7 @@ import pandas as pd
 from sqlalchemy import Engine, func, inspect, or_, select
 
 from database.models import Customer, Employee, ImportLog, Order, OrderItem, Product, Purchase
+from src.schema import ARAB_COUNTRIES
 
 
 def has_data(engine: Engine) -> bool:
@@ -116,9 +117,9 @@ def usual_price(engine: Engine, product: dict) -> float | None:
 
 
 def regions(engine: Engine) -> list[str]:
-    """Return every region in use."""
+    """Return every region that can be chosen: those in use and the Arab countries."""
     with engine.connect() as connection:
-        return sorted(connection.scalars(select(Customer.region).distinct()))
+        return sorted({*connection.scalars(select(Customer.region).distinct()), *ARAB_COUNTRIES})
 
 
 def last_order_date(engine: Engine) -> date | None:

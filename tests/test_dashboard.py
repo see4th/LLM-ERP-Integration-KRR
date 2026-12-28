@@ -168,14 +168,14 @@ def test_add_customer_product_and_order_through_the_page(app):
     control(page.text_input, "new_customer").set_value("Biskra Bikes")
     control(page.selectbox, "new_customer").set_value("Canada")
     press(page, "Save customer")
-    assert "Biskra Bikes was added" in page.success[0].value
+    assert "Biskra Bikes \\(Canada\\) was added" in page.success[0].value
 
     control(page.text_input, "new_product").set_value("City Bike")
     control(page.selectbox, "new_product").set_value("Bikes")
     next(item for item in page.number_input if item.label.startswith("Selling price")).set_value(200.0)
     next(item for item in page.number_input if item.label == "In stock").set_value(5.0)
     press(page, "Save product")
-    assert "City Bike was added" in page.success[0].value
+    assert "City Bike \\(Bikes\\) was added" in page.success[0].value
 
     control(page.text_input, "order_words").set_value("Biskra").run()
     box = control(page.selectbox, "order_customer")
@@ -208,3 +208,12 @@ def test_filters_can_be_cleared(app):
     page.sidebar.multiselect[0].select("Canada").run()
     press(page, "Clear filters")
     assert page.metric[0].value == before and page.sidebar.multiselect[0].value == []
+
+
+@pytest.mark.parametrize("typed, expected", [
+    ("Alg", "Algeria"), ("algeria ", "Algeria"), ("Mo", "Mo"), ("Spain", "Spain"), ("", None), (None, None),
+])
+def test_typed_choices_are_completed_only_when_one_option_fits(typed, expected):
+    from dashboard.edit_data import complete
+
+    assert complete(typed, ["Algeria", "Monaco", "Morocco"]) == expected

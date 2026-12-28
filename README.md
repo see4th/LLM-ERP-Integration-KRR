@@ -72,6 +72,7 @@ Every page has a **Help** button that explains it in simple words. The filters o
 Only a person can change data, on the last two pages. The AI assistant can only read.
 
 - A new order is calculated by the application and its units are taken out of the stock. If there is not enough stock, it says so and saves nothing.
+- A customer can be in any region. Algeria and the other Arab countries are in the list, and you can type a new one. A region appears in the charts after its first order.
 - When you cancel or delete an order, its units go back into the stock.
 - A customer with orders and a product that was sold cannot be deleted, because the sales history needs them.
 - To undo everything, open Data Management and choose **Go back to the sample data**.

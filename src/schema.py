@@ -41,6 +41,13 @@ TEXT_COLUMNS = [
 # Label used when a text value is missing. Missing numbers stay empty (NaN).
 UNKNOWN = "Unknown"
 
+# Regions that can be chosen for a customer even before there are any sales in them.
+ARAB_COUNTRIES = [
+    "Algeria", "Bahrain", "Comoros", "Djibouti", "Egypt", "Iraq", "Jordan", "Kuwait", "Lebanon", "Libya",
+    "Mauritania", "Morocco", "Oman", "Palestine", "Qatar", "Saudi Arabia", "Somalia", "Sudan", "Syria", "Tunisia",
+    "United Arab Emirates", "Yemen",
+]
+
 # Other common header spellings accepted on import.
 ALIASES = {
     "order_no": "order_id", "order_number": "order_id", "invoice": "order_id",

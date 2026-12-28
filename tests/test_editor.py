@@ -9,6 +9,7 @@ from database import editor, queries
 from database.connection import create_read_engine, create_write_engine
 from database.editor import EditError, OrderLine
 from database.importer import import_transactions
+from src.query_engine import BusinessData, QueryError, run_tool, understand_question
 
 DAY = date(2025, 2, 20)
 
@@ -157,3 +158,18 @@ def test_a_database_from_an_older_version_is_updated(tmp_path):
         engine = create_write_engine(url)
         assert queries.find_customers(engine)["7"]["customer_name"] is None
         engine.dispose()
+
+
+def test_algeria_can_be_chosen_and_has_no_sales_until_the_first_order(engine):
+    assert {"Algeria", "Tunisia", "North"} <= set(queries.regions(engine))
+
+    def ask(question):
+        data = BusinessData(queries.load_sales(engine), queries.load_products(engine))
+        return run_tool(data, *understand_question(question, data))
+
+    for question in ("What are the sales in Algeria?", "Compare sales in Algeria and North"):
+        with pytest.raises(QueryError, match="no sales in Algeria yet"):
+            ask(question)
+    customer = editor.save_customer(engine, "Biskra Bikes", "Algeria")
+    editor.add_order(engine, customer, DAY, "Shipped", [OrderLine("P2", 2, 50)])
+    assert "Total revenue is $100." in ask("What are the sales in Algeria?").facts
