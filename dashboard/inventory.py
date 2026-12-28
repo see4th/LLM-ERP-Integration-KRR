@@ -17,10 +17,10 @@ def render() -> None:
         st.subheader("Low-stock rule")
         method = st.radio("Limit", ["reorder_point", "threshold"],
                           index=["reorder_point", "threshold"].index(settings.low_stock_method),
-                          format_func={"reorder_point": "Each product's reorder point",
+                          format_func={"reorder_point": "Each product's own limit",
                                        "threshold": "Same limit for all products"}.get)
         threshold = st.number_input("General limit (units)", 0, 100_000, settings.low_stock_threshold, step=10,
-                                    help="Also used for products that have no reorder point.")
+                                    help="Also used for products that have no limit of their own.")
         st.caption("This changes the page only. The assistant and the reports use the values in the .env file.")
     levels = bi.stock_levels(data.products, method, int(threshold))
     summary, low = bi.inventory_summary(levels), bi.low_stock_products(levels)

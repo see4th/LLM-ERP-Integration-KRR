@@ -20,7 +20,7 @@ def render() -> None:
                 "Move the mouse over a chart to see the exact numbers.")
     data = load_data_or_stop()
     sales, _ = sidebar_filters(data)
-    page_links([("assistant", "Ask a question"), ("edit", "Add an order, customer or product"),
+    page_links([("assistant", "Ask a question"), ("edit", "Add or edit data"),
                 ("procurement", "See what to order"), ("reports", "Make a report")])
     kpis, symbol = bi.sales_kpis(sales), data.currency
 
@@ -42,8 +42,7 @@ def render() -> None:
         with st.container(border=True):
             st.markdown("**Needs your attention** :gray[(whole company)]")
             for item in advice:
-                st.markdown(f":material/arrow_right: **{item.title}**")
-                st.text(item.evidence)
+                st.markdown(f"- **{item.title}.** {item.evidence.replace('$', chr(92) + '$')}")
 
     months = analytics.by_month(sales)
     show_chart(eda.sales_trend(months, symbol), "overview_trend")

@@ -104,7 +104,9 @@ def render() -> None:
     history: list[Answer] = st.session_state.setdefault("assistant_history", [])
     question = st.chat_input("Ask about sales, stock, finance, staff or suppliers", max_chars=1000)
     with st.expander("Example questions", expanded=not history):
-        for column, (group, examples) in zip(st.columns(len(EXAMPLE_GROUPS)), EXAMPLE_GROUPS.items()):
+        columns = st.columns(2)
+        for index, (group, examples) in enumerate(EXAMPLE_GROUPS.items()):
+            column = columns[index % 2]
             column.markdown(f"**{group}**")
             for example in examples:
                 if column.button(example, key=f"example_{EXAMPLES.index(example)}", width="stretch"):

@@ -238,8 +238,10 @@ def render() -> None:
                 "A customer with orders and a product that was sold cannot be deleted, because the sales history needs "
                 "them.\n\nOnly you can change data. The AI assistant can only read it.")
     message = st.session_state.pop("edit_message", None)
+    # The place for the message always exists. Otherwise the tabs would move and jump back to the first one.
+    place = st.empty()
     if message:
-        st.success(message, icon=":material/check_circle:")
+        place.success(message, icon=":material/check_circle:")
     try:
         get_write_engine()
     except (SQLAlchemyError, ValueError):
