@@ -20,8 +20,9 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from src import analytics, business_intelligence as bi
+from src import analytics, business_intelligence as bi, finance, human_resources as hr, procurement
 from src.formatting import compact_money, day, money, month_name, number, percent
+from src.query_engine import BusinessData
 from src.recommendations import Recommendation, build_recommendations
 
 BLUE, ORANGE, INK, QUIET, LINE = "#257de0", "#f47230", "#16202e", "#5b6675", "#d9dee5"
@@ -46,16 +47,40 @@ class BusinessReport:
     inventory: dict[str, float | int]
     low_stock: pd.DataFrame
     recommendations: list[Recommendation]
-    advice_scope: str = ""
+    advice_scope: str
+    company: list[tuple[str, str, str]]  # (area, measure, value) of finance, staff and purchases
 
 
-def build_report(sales: pd.DataFrame, all_sales: pd.DataFrame, levels: pd.DataFrame,
-                 selection: str = "All regions and categories", currency: str = "$") -> BusinessReport:
+def company_rows(data: BusinessData) -> list[tuple[str, str, str]]:
+    """Return the headline figures of finance, human resources and procurement for the whole company."""
+    rows, symbol = [], data.currency
+    totals = finance.finance_totals(finance.finance_by_month(data.sales, data.employees))
+    rows += [("Finance", "Gross profit", money(totals["gross_profit"], symbol)),
+             ("Finance", "Salaries outside production (estimate)", money(totals["other_salaries"], symbol)),
+             ("Finance", "Result after salaries (estimate)", money(totals["result"], symbol))]
+    if len(data.employees):
+        staff = hr.staff_summary(data.employees, data.last_day)
+        rows += [("Human resources", "Employees", number(staff["employees"])),
+                 ("Human resources", "Yearly pay (estimate)", money(staff["yearly_pay"], symbol))]
+    if len(data.purchases):
+        bought = procurement.purchase_summary(data.purchases)
+        suppliers = procurement.by_supplier(data.purchases)
+        rows += [("Procurement", "Purchase orders", number(bought["orders"])),
+                 ("Procurement", "Value of purchase orders", money(bought["spending"], symbol)),
+                 ("Procurement", "Open purchase orders", number(bought["open_orders"]))]
+        if len(suppliers):
+            rows.append(("Procurement", "Biggest supplier", suppliers.iloc[0]["supplier"]))
+    return rows
+
+
+def build_report(sales: pd.DataFrame, data: BusinessData,
+                 selection: str = "All regions and categories") -> BusinessReport:
     """Calculate a report for the selected sales.
 
-    Inventory and recommendations always describe the whole company, because stock is
-    not stored per region.
+    Finance, staff, purchases, inventory and recommendations always describe the whole
+    company, because they are not stored per region.
     """
+    levels, currency = data.levels, data.currency
     if sales.empty:
         raise ValueError("There are no sales in the selected period.")
     return BusinessReport(
@@ -67,8 +92,9 @@ def build_report(sales: pd.DataFrame, all_sales: pd.DataFrame, levels: pd.DataFr
         worst_products=analytics.rank_products(sales, "revenue", 5, best=False),
         regions=analytics.by_region(sales), categories=analytics.by_category(sales),
         inventory=bi.inventory_summary(levels), low_stock=bi.low_stock_products(levels),
-        recommendations=build_recommendations(all_sales, levels, currency),
-        advice_scope=f"All company data, 12 months until {day(all_sales['order_date'].max())}",
+        recommendations=build_recommendations(data.sales, levels, currency, data.employees, data.purchases),
+        advice_scope=f"All company data, 12 months until {day(data.last_day)}",
+        company=company_rows(data),
     )
 
 
@@ -117,6 +143,7 @@ def report_to_csv(report: BusinessReport) -> bytes:
         ("KPI", "Units sold", "count", kpis.units_sold),
         ("KPI", "Latest month growth", "percent", _round(kpis.monthly_growth)),
     ]
+    rows += [(area, measure, "text", value) for area, measure, value in report.company]
     for section, table, label in (
         ("Month", report.months.assign(label=report.months["month"].dt.strftime("%Y-%m")), "label"),
         ("Region", report.regions, "region"), ("Category", report.categories, "product_category"),
@@ -226,6 +253,10 @@ def report_to_pdf(report: BusinessReport) -> bytes:
                       results(report.worst_products, "product_name", "Product")]),
         KeepTogether([text("Categories", heading), results(report.categories, "product_category", "Category")]),
         text("Regions", heading), results(report.regions, "region", "Region"),
+        KeepTogether([text("Finance, human resources and procurement (whole company, all data)", heading),
+                      table(["Area", "Measure", "Value"], [list(row) for row in report.company], [0.25, 0.45, 0.3], 2),
+                      text("Pay is an estimate. Production wages are assumed to be part of the product cost. Rent, tax and other "
+                           "costs are not in the data.", quiet)]),
         text("Inventory (whole company, current stock)", heading),
         text(f"{number(report.inventory['units_in_stock'])} units in stock, worth "
              f"{money(report.inventory['stock_value'], symbol)} at the latest unit cost. "

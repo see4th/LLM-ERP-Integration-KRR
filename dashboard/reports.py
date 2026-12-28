@@ -1,5 +1,6 @@
-"""Page 5: create and export business reports."""
+"""Page 8: create and export business reports."""
 
+import pandas as pd
 import streamlit as st
 
 from dashboard.common import kpi_cards, load_data_or_stop, page_header, show_chart, show_table, sidebar_filters
@@ -12,7 +13,7 @@ def render() -> None:
     page_header("Reports", "Create a report for the period and regions chosen in the sidebar, then export it.")
     data = load_data_or_stop()
     sales, selection = sidebar_filters(data)
-    report = build_report(sales, data.sales, data.levels, selection, data.currency)
+    report = build_report(sales, data, selection)
     kpis, symbol = report.kpis, report.currency
 
     # The PDF is slower to make, so it is created only on request and kept until the selection changes.
@@ -47,6 +48,8 @@ def render() -> None:
     with right:
         st.markdown("**Categories**")
         show_table(report.categories[["product_category", "revenue", "profit", "margin"]], symbol)
+    st.markdown("**Finance, human resources and procurement (whole company, all data)**")
+    st.dataframe(pd.DataFrame(report.company, columns=["Area", "Measure", "Value"]), hide_index=True, width="stretch")
     st.markdown("**Recommendations**")
     st.caption(f"Suggestions from fixed business rules, not calculated facts. Based on: {report.advice_scope}.")
     for item in report.recommendations:

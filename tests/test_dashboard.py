@@ -4,12 +4,14 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from config.settings import PROJECT_ROOT, SAMPLE_DIR
+from config.settings import EMPLOYEES_FILE, PROJECT_ROOT, PURCHASES_FILE, SAMPLE_DIR
 from database.connection import create_write_engine
-from database.importer import import_transactions
+from database.importer import import_company_records, import_transactions
+from src.company_records import read_employees, read_purchases
 from src.preprocessing import clean, read_csv
 
-PAGES = ["overview", "sales", "inventory", "assistant", "reports", "data_management"]
+PAGES = ["overview", "sales", "inventory", "finance", "human_resources", "procurement", "assistant", "reports",
+         "data_management"]
 
 
 @pytest.fixture
@@ -28,6 +30,7 @@ def app(empty_app):
     data, _ = clean(read_csv(SAMPLE_DIR / "sample_transactions.csv"))
     engine = create_write_engine(empty_app)
     import_transactions(engine, data, "sample.csv")
+    import_company_records(engine, read_employees(EMPLOYEES_FILE), read_purchases(PURCHASES_FILE))
     engine.dispose()
 
 
@@ -44,7 +47,7 @@ def test_page_opens(app, name):
     assert page.title[0].value and not page.error
 
 
-@pytest.mark.parametrize("name", PAGES[:5])
+@pytest.mark.parametrize("name", PAGES[:-1])
 def test_page_explains_an_empty_database(empty_app, name):
     page = open_page(name)
     assert "database is empty" in page.info[0].value
@@ -141,3 +144,10 @@ def test_pages_handle_unusual_data(empty_app, change, name):
     if name == "reports":
         page.button[0].click().run()
         assert not page.exception, page.exception
+
+
+def test_drafts_change_with_planning_ahead(app):
+    page = open_page("procurement")
+    before = len(page.dataframe[0].value)
+    page.slider[0].set_value(100).run()
+    assert not page.exception and len(page.dataframe[0].value) > before

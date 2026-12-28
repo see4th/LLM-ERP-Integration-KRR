@@ -14,8 +14,9 @@ from functools import cached_property
 
 import pandas as pd
 
-from src import analytics, business_intelligence as bi
+from src import analytics, business_intelligence as bi, finance, human_resources as hr, procurement
 from src.analytics import METRICS, SalesFilter
+from src.company_records import EMPLOYEE_COLUMNS, PURCHASE_COLUMNS
 from src.formatting import day, money, month_name, number, percent
 from src.glossary import search_glossary
 from src.recommendations import Recommendation, build_recommendations
@@ -39,6 +40,8 @@ class BusinessData:
     low_stock_method: str = "reorder_point"
     low_stock_threshold: int = 100
     currency: str = "$"
+    employees: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=EMPLOYEE_COLUMNS))
+    purchases: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=PURCHASE_COLUMNS))
 
     @cached_property
     def last_day(self) -> pd.Timestamp:
@@ -372,10 +375,96 @@ def _by_category(data: BusinessData, arguments: dict, levels: pd.DataFrame) -> p
 
 
 def get_recommendations(data: BusinessData, arguments: dict) -> ToolResult:
-    advice = build_recommendations(data.sales, data.levels, data.currency)
+    advice = build_recommendations(data.sales, data.levels, data.currency, data.employees, data.purchases)
     facts = [item.evidence for item in advice] or ["No rule found a problem in the current data."]
     return ToolResult("get_recommendations", "Findings behind the recommendations",
                       f"12 months until {day(data.last_day)}", facts, recommendations=advice)
+
+
+def finance_summary(data: BusinessData, arguments: dict) -> ToolResult:
+    """Revenue, product cost, gross profit, salaries and result of the whole company."""
+    selected, label = _select(data, arguments)
+    months = finance.finance_by_month(selected, data.employees)
+    if months.empty:
+        raise QueryError("There are no counted sales in this period.")
+    totals, symbol = finance.finance_totals(months), data.currency
+    if pd.isna(totals["gross_profit"]):
+        raise QueryError("The result cannot be calculated because the data has no costs.")
+    facts = [f"Revenue is {money(totals['revenue'], symbol)} and the products cost "
+             f"{money(totals['product_cost'], symbol)}, so gross profit is {money(totals['gross_profit'], symbol)}."]
+    if len(data.employees):
+        facts += [f"Salaries outside production are about {money(totals['other_salaries'], symbol)} (estimate).",
+                  f"The estimated result after salaries is {money(totals['result'], symbol)}.",
+                  "Rent, tax, interest and other costs are not in the data."]
+    else:
+        facts.append("There are no staff records, so salaries are not included.")
+    return ToolResult("finance_summary", "Finance summary", label, facts, finance.finance_by_year(months), "finance")
+
+
+def staff_summary(data: BusinessData, arguments: dict) -> ToolResult:
+    """Staff and pay per department. Single employees are never shown."""
+    if data.employees.empty:
+        raise QueryError("The data has no staff records.")
+    summary, table = hr.staff_summary(data.employees, data.last_day), hr.by_department(data.employees)
+    highest = table.loc[table["hourly_rate"].idxmax()]
+    facts = [
+        f"The company has {number(summary['employees'])} employees in {summary['departments']} departments.",
+        f"The largest department is {table.iloc[0]['department']} with {number(table.iloc[0]['employees'])} employees.",
+        f"Yearly pay is about {money(summary['yearly_pay'], data.currency)} "
+        f"(estimate: hourly rate x {hr.HOURS_PER_YEAR:,} hours).",
+        f"The average hourly rate is {money(summary['hourly_rate'], data.currency, 2)}. {highest['department']} has the "
+        f"highest average: {money(highest['hourly_rate'], data.currency, 2)}.",
+        f"Employees have worked here for {summary['years_employed']:.1f} years on average.",
+    ]
+    return ToolResult("staff_summary", "Staff by department", "Current staff", facts, table, "staff")
+
+
+def purchase_summary(data: BusinessData, arguments: dict) -> ToolResult:
+    """Purchase orders and suppliers in a period."""
+    if data.purchases.empty:
+        raise QueryError("The data has no purchase orders.")
+    start, end, label = resolve_period(
+        data, arguments.get("period") or "all", arguments.get("start_date"), arguments.get("end_date"))
+    dates = data.purchases["order_date"]
+    if start is None:
+        start, end = dates.min(), dates.max()
+        label = f"{day(start)} to {day(end)} (all purchase orders)"
+    selected = data.purchases[dates.between(start, end)]
+    summary, table = procurement.purchase_summary(selected), procurement.by_supplier(selected)
+    if table.empty:
+        raise QueryError(f"There are no purchase orders for {label}.")
+    first, symbol = table.iloc[0], data.currency
+    facts = [
+        f"{number(summary['orders'])} purchase orders with {summary['suppliers']} suppliers are worth "
+        f"{money(summary['spending'], symbol)}.",
+        f"The biggest supplier is {first['supplier']} with {money(first['spending'], symbol)}.",
+        f"{number(summary['open_orders'])} orders are still open (pending or approved). "
+        f"{number(summary['rejected_orders'])} rejected orders are not counted.",
+        f"{percent(summary['returned_share'])} of the received units were refused at delivery.",
+    ]
+    return ToolResult("purchase_summary", "Purchases by supplier", label, facts,
+                      table.head(_count(arguments, 10)), "suppliers")
+
+
+def draft_purchase_orders(data: BusinessData, arguments: dict) -> ToolResult:
+    """Draft the purchase orders for products that are low on stock. Nothing is sent."""
+    if data.purchases.empty:
+        raise QueryError("The data has no purchase orders, so prices and usual quantities are not known.")
+    ahead = arguments.get("plan_ahead_percent") or 0
+    if isinstance(ahead, bool) or not isinstance(ahead, (int, float)) or not 0 <= ahead <= 100:
+        raise QueryError("Planning ahead must be a number between 0 and 100 percent.")
+    plan = procurement.reorder_plan(data.levels, data.purchases, ahead)
+    steps = plan["next_step"].value_counts()
+    limit = f"at most {ahead:g}% above their low-stock limit" if ahead else "at or below their low-stock limit"
+    facts = [
+        f"{len(plan)} products are {limit}.",
+        f"{steps.get(procurement.ORDER_NOW, 0)} should be ordered now, for {money(plan['order_value'].sum(), data.currency)}.",
+        f"{steps.get(procurement.ALREADY_ORDERED, 0)} are still to be delivered, so they are not ordered twice.",
+        f"No earlier purchase order was found for {steps.get(procurement.NO_SUPPLIER, 0)}, so a person must choose the supplier.",
+        "This is a draft. A person must check it and send the orders.",
+    ]
+    return ToolResult("draft_purchase_orders", "Draft purchase orders", "Current stock", facts,
+                      plan if len(plan) else None)
 
 
 def define_term(data: BusinessData, arguments: dict) -> ToolResult:
@@ -397,6 +486,7 @@ _SELECTION = {
     "categories": {"type": "array", "items": {"type": "string"}, "description": "Limit to these categories."},
 }
 _METRIC = {"metric": {"type": "string", "enum": list(METRICS), "description": "What to measure."}}
+_PERIOD = {name: _SELECTION[name] for name in ("period", "start_date", "end_date")}
 _COUNT = {"count": {"type": "integer", "minimum": 1, "maximum": MAX_ROWS, "description": "Number of rows."}}
 _CATEGORIES = {"categories": _SELECTION["categories"]}
 
@@ -428,6 +518,16 @@ TOOLS: dict[str, Tool] = {
                           {**_CATEGORIES, **_COUNT}),
     "get_inventory": Tool(get_inventory, "Units and value in stock, and how many products are low or out of stock.",
                           _CATEGORIES),
+    "finance_summary": Tool(finance_summary, "Whole company: revenue, product cost, gross profit, estimated salaries "
+                            "and result after salaries, per year.", _PERIOD),
+    "staff_summary": Tool(staff_summary, "Human resources: number of employees, estimated yearly pay, average hourly "
+                          "rate and leave, per department.", {}),
+    "purchase_summary": Tool(purchase_summary, "Procurement: value of purchase orders, open orders, refused goods and "
+                             "the biggest suppliers.", {**_PERIOD, **_COUNT}),
+    "draft_purchase_orders": Tool(
+        draft_purchase_orders, "Draft purchase orders for products that are low on stock: supplier, quantity and value.",
+        {"plan_ahead_percent": {"type": "integer", "minimum": 0, "maximum": 100,
+                                "description": "Also include products up to this percentage above their limit."}}),
     "get_recommendations": Tool(get_recommendations,
                                 "Rule-based business recommendations with their calculated evidence.", {}),
     "define_term": Tool(define_term, "Look up how a business term is defined and calculated in this application.",
@@ -600,6 +700,10 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
         count = int(word) if word.isdigit() else NUMBER_WORDS.get(word)
     counted = {"count": count} if count else {}
 
+    period = {key: value for key, value in selection.items() if key in _PERIOD}
+    if has(r"\bdraft\b|\b(should|must|need to|have to) (we |i )?(buy|re-?order|order)\b|\bto (buy|order) (now|next)\b"):
+        ahead = re.search(r"\b(\d{1,3}) ?(%|percent)", text)
+        return "draft_purchase_orders", {"plan_ahead_percent": int(ahead.group(1))} if ahead else {}
     if has(r"\b(recommend\w*|advice|advise|suggest\w*|improve\w*|should (we|i)|what can we do|action plan)\b"):
         return "get_recommendations", {}
     if product:
@@ -608,8 +712,17 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
         return "get_low_stock", {**only_category, **counted}
     if has(r"\bstock\b|\binventory\b|\bwarehouse\b|\bhow many (different )?products (do|are|have)\b"):
         return "get_inventory", only_category
-    if has(r"\b(customers?|clients?|suppliers?|vendors?)\b"):
-        return None  # there is no approved calculation per customer or supplier
+    if has(r"\b(employees?|staff|workers?|headcount|payroll|salar(y|ies)|wages?|departments?|human resources|hr|"
+           r"vacation|sick leave|hourly)\b") and not has(r"\bafter salaries\b"):
+        return "staff_summary", {}
+    sold = has(r"\brevenue\b|\bsales\b|\bprofits?\b|\bmargins?\b|\bsold\b|\bselling\b")
+    if has(r"\b(customers?|clients?)\b") or (sold and has(r"\b(suppliers?|vendors?)\b")):
+        return None  # there is no approved calculation of sales per customer or supplier
+    if has(r"\b(suppliers?|vendors?|purchas\w*|procurement|spend(ing)?|spent|buy|bought)\b"):
+        return "purchase_summary", {**period, **counted}
+    if has(r"\bfinanc\w*|\bafter salaries\b|\bincome statement\b|\bnet (profit|result|income)\b|\bgross profit\b"
+           r"|\bcosts?\b|\bexpenses?\b") and not regions and not categories:
+        return "finance_summary", period
     if has(r"\bproducts?\b|\bitems?\b|\bbest[- ]?sell\w*\b|\btop[- ]?sell\w*\b") \
             and not has(r"\bcategor(y|ies)\b"):
         single = has(r"\bwhich product\b|\bwhat product\b|\bthe (best|worst|top) (selling )?product\b")

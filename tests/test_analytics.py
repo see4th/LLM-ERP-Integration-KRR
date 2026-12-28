@@ -83,17 +83,17 @@ def test_recommendations_are_based_on_the_data(data):
 
 
 def test_reports(data):
-    report = build_report(data.sales, data.sales, data.levels)
+    report = build_report(data.sales, data)
     pdf, table = report_to_pdf(report), report_to_csv(report).decode("utf-8-sig")
     assert pdf.startswith(b"%PDF") and len(pdf) > 10_000
     assert "KPI,Total revenue,amount,640.0" in table
     with pytest.raises(ValueError):
-        build_report(data.sales.head(0), data.sales, data.levels)
+        build_report(data.sales.head(0), data)
 
 
 def test_report_with_special_names_and_no_costs(data):
     sales = data.sales.assign(product_name="<b>Tête & \"x\"</i>", cost=float("nan"), profit=float("nan"))
-    assert report_to_pdf(build_report(sales, sales, data.levels)).startswith(b"%PDF")
+    assert report_to_pdf(build_report(sales, data)).startswith(b"%PDF")
 
 
 def test_csv_text_cannot_become_a_formula():

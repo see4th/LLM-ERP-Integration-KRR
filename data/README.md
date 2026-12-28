@@ -6,8 +6,9 @@
 | --- | --- |
 | Source | [AdventureWorks OLTP sample](https://github.com/microsoft/sql-server-samples/tree/master/samples/databases/adventure-works/oltp-install-script), made by Microsoft for its database products |
 | Licence | MIT, see [ADVENTUREWORKS_LICENSE.txt](ADVENTUREWORKS_LICENSE.txt) |
-| Content | 121,317 order lines from 31,465 orders, 266 products, 10 regions |
-| Period | 30 May 2022 to 29 June 2025 |
+| Sales | 121,317 order lines from 31,465 orders, 266 products, 10 regions, 30 May 2022 to 29 June 2025 |
+| Staff | 290 employees in 16 departments, without names or other private details |
+| Purchases | 8,845 lines from 4,012 purchase orders, 15 April 2022 to 21 September 2025 |
 
 Real public datasets were considered first. They were not used because the ones examined did not show cost, stock and supplier fields, which the profit and inventory pages need.
 
@@ -15,13 +16,17 @@ Real public datasets were considered first. They were not used because the ones 
 
 | File | Content |
 | --- | --- |
-| `raw/erp_transactions.csv` | The full dataset, built by `scripts/build_dataset.py` |
+| `raw/erp_transactions.csv` | All sales |
+| `raw/employees.csv` | Staff: job title, department, hire date, hourly rate and leave |
+| `raw/purchase_orders.csv` | Purchase orders: supplier, status, product, quantity, price, received and returned units |
 | `sample/sample_transactions.csv` | Every 60th order, for tests and trying the upload |
 | `sample/messy_transactions.csv` | 120 rows with **errors added on purpose** and 3 duplicates, to demonstrate cleaning |
 | `processed/` | The cleaned file and the database. Created on your computer and not stored in Git |
 | `glossary.json` | Definitions of business terms used by the assistant |
 
-## Columns
+`scripts/build_dataset.py` makes the three `raw` files from the original tables.
+
+## Columns of the sales file
 
 | Column | Meaning | From AdventureWorks |
 | --- | --- | --- |
@@ -49,4 +54,7 @@ Real public datasets were considered first. They were not used because the ones 
 - **56 products have no stock record.** They are shown as "No stock record" and not as zero.
 - **The large orders stop in May 2025.** Revenue falls by 63% in May and by 98% in June 2025. The dataset gives no reason, so do not read this as a business failure.
 - **64 order lines have no matching cost period.** They use the product's standard cost.
+- **Purchases continue after the last sale**, until September 2025, and are much higher than sales in 2025. The dataset gives no reason.
+- **Most open purchase orders are already delivered in full** according to the received units. Only units that have not arrived count as on their way.
+- **Pay is one hourly rate per employee.** Yearly pay is an estimate with 2,080 hours.
 - **Stock is one current figure.** There is no stock history.
