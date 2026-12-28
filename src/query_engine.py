@@ -373,6 +373,8 @@ def customer_summary(data: BusinessData, arguments: dict) -> ToolResult:
         facts.insert(0, f"{number(len(data.customers))} customers are registered.")
     who = f"{first['customer_name']} ({first['customer_id']})" if pd.notna(first["customer_name"]) \
         else f"customer number {first['customer_id']}"
+    if table["customer_name"].isna().all():  # the included data has numbers only
+        table = table.drop(columns="customer_name")
     return ToolResult("customer_summary", "Customers with the highest revenue", label, facts,
                       table.head(_count(arguments, 10)),
                       private_facts=[f"The biggest customer is {who} in {first['region']}."])

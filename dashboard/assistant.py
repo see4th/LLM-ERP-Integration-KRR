@@ -27,7 +27,7 @@ def _label(text: str) -> None:
 def _show_result(result: ToolResult, data: BusinessData, key: str) -> None:
     st.markdown(f"**{plain(result.title)}**")
     st.caption(plain(result.period))
-    for fact in result.facts + result.private_facts:
+    for fact in result.private_facts + result.facts:
         st.markdown(f"- {plain(fact)}")
     table = result.table
     if table is None or table.empty:
@@ -95,7 +95,7 @@ def render() -> None:
                    "To use AI mode, add LLM_API_KEY and LLM_MODEL to the .env file and restart.")
 
     history: list[Answer] = st.session_state.setdefault("assistant_history", [])
-    question = st.chat_input("Ask about sales, stock, finance, staff or suppliers", max_chars=1000)
+    question = st.chat_input("Ask about sales, prices, stock, customers, finance, staff or suppliers", max_chars=1000)
     with st.expander("Example questions", expanded=not history):
         columns = st.columns(2)
         for index, (group, examples) in enumerate(EXAMPLE_GROUPS.items()):
