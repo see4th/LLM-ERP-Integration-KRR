@@ -20,7 +20,8 @@ if not exist "data\processed\erp.db" (
     echo Loading the sample data...
     ".venv\Scripts\python.exe" scripts\setup_database.py || goto failed
 )
-echo Starting. The application opens in your browser. Close this window to stop it.
+echo Starting. The application opens in your browser at http://localhost:8510
+echo Keep this window open. Close it to stop the application, and start again after changing .env.
 ".venv\Scripts\python.exe" -m streamlit run app.py
 exit /b
 :failed

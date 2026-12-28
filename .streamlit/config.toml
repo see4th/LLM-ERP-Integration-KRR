@@ -13,4 +13,6 @@ toolbarMode = "minimal"
 gatherUsageStats = false
 
 [server]
+# Not the usual 8501, so that another Streamlit project cannot open in its place
+port = 8510
 maxUploadSize = 200

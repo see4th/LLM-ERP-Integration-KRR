@@ -48,7 +48,7 @@ python -m venv .venv
 .venv\Scripts\python -m streamlit run app.py
 ```
 
-If the browser does not open, go to <http://localhost:8501>. Press `Ctrl+C` to stop.
+If the browser does not open, go to <http://localhost:8510>. Press `Ctrl+C` to stop.
 
 ## Use it
 
