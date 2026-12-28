@@ -26,8 +26,8 @@ HISTORY_MESSAGES = 6
 
 READ_ONLY_MESSAGE = "This assistant can only read and analyse data. It cannot change or delete anything or run SQL."
 NOT_UNDERSTOOD_MESSAGE = (
-    "I could not match this question to a calculation. You can ask about sales, profit, margin, orders, products, "
-    "regions, categories, monthly or yearly results, stock, finance, staff, suppliers, purchase orders and "
+    "I could not match this question to a calculation. You can ask about sales, profit, margin, orders, products, prices, "
+    "customers, regions, categories, monthly or yearly results, stock, finance, staff, suppliers, purchase orders and "
     "recommendations."
 )
 

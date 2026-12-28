@@ -20,11 +20,16 @@ from src.company_records import EMPLOYEE_COLUMNS, PURCHASE_COLUMNS
 from src.formatting import day, money, month_name, number, percent
 from src.glossary import search_glossary
 from src.recommendations import Recommendation, build_recommendations
-from src.schema import ARAB_COUNTRIES
+from src.schema import ARAB_COUNTRIES, UNKNOWN
 
 PERIODS = ["all", "this_month", "last_month", "this_quarter", "last_quarter", "this_year", "last_year",
            "last_3_months", "last_6_months", "last_12_months"]
 KPI_FOCUS = ["revenue", "orders", "average_order_value", "profit", "margin", "units", "growth"]
+PRODUCT_FIGURES = {"price": "sale_price", "cost": "unit_cost", "price_minus_cost": "price_minus_cost",
+                   "stock": "stock_quantity", "stock_value": "stock_value"}
+FIGURE_NAMES = {"price": "selling price", "cost": "unit cost", "price_minus_cost": "price minus cost",
+                "stock": "units in stock", "stock_value": "stock value"}
+CUSTOMER_COLUMNS = ["customer_id", "customer_name", "region"]
 MAX_ROWS = 20
 
 
@@ -43,6 +48,7 @@ class BusinessData:
     currency: str = "$"
     employees: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=EMPLOYEE_COLUMNS))
     purchases: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=PURCHASE_COLUMNS))
+    customers: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=CUSTOMER_COLUMNS))
 
     @cached_property
     def last_day(self) -> pd.Timestamp:
@@ -64,6 +70,15 @@ class BusinessData:
     def levels(self) -> pd.DataFrame:
         return bi.stock_levels(self.products, self.low_stock_method, self.low_stock_threshold)
 
+    @cached_property
+    def prices(self) -> pd.DataFrame:
+        """Every product with its stock and selling price. Without a stored price, the latest sale gives it."""
+        table, latest = self.levels.copy(), self.sales.drop_duplicates("product_id", keep="last")
+        table["sale_price"] = table["sale_price"].fillna(
+            table["product_id"].map(latest.set_index("product_id")["unit_price"]))
+        table["price_minus_cost"] = table["sale_price"] - table["unit_cost"]
+        return table
+
 
 @dataclass
 class ToolResult:
@@ -76,11 +91,13 @@ class ToolResult:
     table: pd.DataFrame | None = None
     chart: str | None = None
     recommendations: list[Recommendation] = field(default_factory=list)
+    # Facts about single customers are shown to the user. They and the table never go to the AI service.
+    private_facts: list[str] = field(default_factory=list)
 
     def for_model(self) -> dict[str, object]:
         """Return the summary sent to the language model: totals only, no customer rows."""
         content: dict[str, object] = {"title": self.title, "period": self.period, "facts": self.facts}
-        if self.table is not None:
+        if self.table is not None and not self.private_facts:
             rows = self.table.head(MAX_ROWS).copy()
             for column in rows.select_dtypes("datetime"):
                 rows[column] = rows[column].dt.strftime("%Y-%m-%d")
@@ -271,6 +288,18 @@ def product_details(data: BusinessData, arguments: dict) -> ToolResult:
             facts.append(f"Profit is {money(profit, data.currency)}.")
     else:
         facts = ["There are no counted sales of this product in the period."]
+    priced = data.prices[match]
+    if len(found) == 1:
+        one = priced.iloc[0]
+        if pd.notna(one["sale_price"]):
+            facts.append(f"The selling price is {money(one['sale_price'], data.currency, 2)}"
+                         + (f" and the unit cost is {money(one['unit_cost'], data.currency, 2)}."
+                            if pd.notna(one["unit_cost"]) else ". The unit cost is not known."))
+        facts.append(f"The supplier is {one['supplier']}." if one["supplier"] != UNKNOWN else "The supplier is not known.")
+    elif priced["sale_price"].notna().any():
+        low, high = priced["sale_price"].min(), priced["sale_price"].max()
+        facts.append(f"The selling price is {money(low, data.currency, 2)}." if low == high else
+                     f"Selling prices go from {money(low, data.currency, 2)} to {money(high, data.currency, 2)}.")
     stock = found["stock_quantity"]
     if stock.notna().any():
         facts.append(f"Current stock is {number(stock.sum())} units"
@@ -279,6 +308,105 @@ def product_details(data: BusinessData, arguments: dict) -> ToolResult:
         facts.append("There is no stock record.")
     return ToolResult("product_details", title, label, facts, table if len(table) else None,
                       "products:revenue" if len(table) > 1 else None)
+
+
+def list_products(data: BusinessData, arguments: dict) -> ToolResult:
+    """Products ordered by selling price, cost, price minus cost, or stock."""
+    figure, order = arguments.get("by") or "price", arguments.get("order") or "highest"
+    if not isinstance(figure, str) or figure not in PRODUCT_FIGURES:
+        raise QueryError(f"Products can be listed by {', '.join(PRODUCT_FIGURES)}.")
+    if order not in ("highest", "lowest"):
+        raise QueryError("The order must be highest or lowest.")
+    column, name, count = PRODUCT_FIGURES[figure], FIGURE_NAMES[figure], _count(arguments, 5)
+    products = _by_category(data, arguments, data.prices)
+    known = products.dropna(subset=[column]).sort_values(
+        [column, "product_name"], ascending=[order == "lowest", True], ignore_index=True)
+    if known.empty:
+        raise QueryError(f"The {name} of these products is not known.")
+
+    def text(value: float) -> str:
+        return number(value) if figure == "stock" else money(value, data.currency, 2)
+
+    first = known.iloc[0]
+    same = int((known[column] == first[column]).sum()) - 1
+    most = {"highest": "most", "lowest": "fewest"}[order] if figure == "stock" else order
+    facts = [f"{first['product_name']} has the {most} {name}: {text(first[column])}."
+             + (f" The same is true for {same} other product{'s' if same > 1 else ''}." if same else "")]
+    if len(known) > 1:
+        facts.append("Next: " + "; ".join(f"{row['product_name']} ({text(row[column])})"
+                                          for _, row in known.iloc[1:5].iterrows()) + ".")
+        facts.append(f"The average {name} of {len(known)} products is {text(known[column].mean())}.")
+    if len(known) < len(products):
+        facts.append(f"The {name} of {len(products) - len(known)} products is not known.")
+    unsold = int((~products["product_id"].isin(data.sales["product_id"])).sum())
+    facts.append(f"{unsold} of these products have never been sold." if unsold
+                 else "All of these products have been sold at least once.")
+    if figure in ("price", "price_minus_cost"):
+        facts.append("The selling price is the one saved for the product, or else the price in its latest sale before discount.")
+    columns = ["product_name", "product_category", "sale_price", "unit_cost", "price_minus_cost", "stock_quantity"]
+    columns += ["stock_value"] if figure == "stock_value" else []
+    categories = _choices(arguments.get("categories"), data.categories, "category")
+    return ToolResult("list_products", f"Products with the {most} {name}", ", ".join(("Current products", *categories)),
+                      facts, known[columns].head(count))
+
+
+def customer_summary(data: BusinessData, arguments: dict) -> ToolResult:
+    """Number of customers and the biggest ones. Single customers stay inside the application."""
+    selected, label = _select(data, arguments)
+    counted = analytics.counted_sales(selected)
+    counted = counted[counted["customer_id"] != UNKNOWN]
+    if counted.empty:
+        raise QueryError("There are no counted sales with a known customer in this selection.")
+    table = counted.groupby("customer_id", as_index=False).agg(
+        orders=("order_id", "nunique"), revenue=("total_revenue", "sum"), region=("region", "last"))
+    table = table.sort_values(["revenue", "customer_id"], ascending=[False, True], ignore_index=True)
+    names = data.customers.set_index("customer_id")["customer_name"]
+    table.insert(1, "customer_name", table["customer_id"].map(names).astype(object))
+    first, several = table.iloc[0], int((table["orders"] > 1).sum())
+    facts = [
+        f"{number(len(table))} customers bought something.",
+        f"A customer spent {money(table['revenue'].mean(), data.currency, 2)} on average.",
+        f"{number(several)} customers ({percent(several / len(table) * 100)}) ordered more than once.",
+        f"The biggest customer spent {money(first['revenue'], data.currency)} in {number(first['orders'])} orders.",
+    ]
+    if len(data.customers) and not set(arguments) - {"count"}:
+        facts.insert(0, f"{number(len(data.customers))} customers are registered.")
+    who = f"{first['customer_name']} ({first['customer_id']})" if pd.notna(first["customer_name"]) \
+        else f"customer number {first['customer_id']}"
+    if table["customer_name"].isna().all():  # the included data has numbers only
+        table = table.drop(columns="customer_name")
+    return ToolResult("customer_summary", "Customers with the highest revenue", label, facts,
+                      table.head(_count(arguments, 10)),
+                      private_facts=[f"The biggest customer is {who} in {first['region']}."])
+
+
+def order_summary(data: BusinessData, arguments: dict) -> ToolResult:
+    """Order statuses, the largest orders, the best day and the average discount."""
+    selected, label = _select(data, arguments)
+    counted = analytics.counted_sales(selected)
+    lost = selected["order_id"].nunique() - counted["order_id"].nunique()
+    statuses = selected.groupby("order_status")["order_id"].nunique().sort_values(ascending=False)
+    facts = [f"There are {number(selected['order_id'].nunique())} orders. By status: "
+             + "; ".join(f"{status}: {number(count)}" for status, count in statuses.items()) + ".",
+             f"{number(lost) if lost else 'No'} {'order is' if lost == 1 else 'orders are'} "
+             f"cancelled, rejected or returned{' and not counted as sales' if lost else ''}."]
+    table = None
+    if len(counted):
+        table = counted.groupby("order_id", as_index=False).agg(
+            order_date=("order_date", "first"), region=("region", "first"), units=("quantity", "sum"),
+            revenue=("total_revenue", "sum")).sort_values(["revenue", "order_id"], ascending=[False, True], ignore_index=True)
+        first, days = table.iloc[0], counted.groupby("order_date")["total_revenue"].sum()
+        before = (counted["quantity"] * counted["unit_price"]).sum()
+        given = before - counted["total_revenue"].sum()
+        facts += [
+            f"The largest order is number {first['order_id']} from {day(first['order_date'])}: "
+            f"{money(first['revenue'], data.currency, 2)}.",
+            f"The best day is {day(days.idxmax())} with {money(days.max(), data.currency)} revenue.",
+            f"Discounts are {percent(given / before * 100 if before else 0)} of the price on average: "
+            f"{money(given, data.currency)} in total.",
+        ]
+        table = table.head(_count(arguments, 5))
+    return ToolResult("order_summary", "Orders", label, facts, table)
 
 
 def compare_regions(data: BusinessData, arguments: dict) -> ToolResult:
@@ -318,6 +446,8 @@ def monthly_trend(data: BusinessData, arguments: dict) -> ToolResult:
         f"The weakest month is {month_name(low['month'])} with {money(low['revenue'], data.currency)}.",
         f"Average monthly revenue is {money(table['revenue'].mean(), data.currency)} over {len(table)} months.",
     ]
+    if len(table) == 1:
+        facts = [f"Revenue in {month_name(last['month'])} is {money(last['revenue'], data.currency)}."]
     if pd.notna(last["growth"]):
         facts.append(f"The latest month, {month_name(last['month'])}, changed by "
                      f"{percent(last['growth'], signed=True)} compared with the month before.")
@@ -511,8 +641,17 @@ TOOLS: dict[str, Tool] = {
     "rank_products": Tool(rank_products, "Best or worst products by revenue, profit, margin, units or orders.",
                           {**_SELECTION, **_METRIC, **_COUNT,
                            "order": {"type": "string", "enum": ["best", "worst"]}}),
-    "product_details": Tool(product_details, "Sales, profit and current stock of one named product.",
+    "product_details": Tool(product_details, "Selling price, unit cost, supplier, sales, profit and stock of one named product.",
                             {**_SELECTION, "product": {"type": "string", "description": "Product name or ID."}}),
+    "list_products": Tool(list_products, "Cheapest or most expensive products, highest or lowest unit cost, price minus "
+                          "cost, or stock per product. Also gives the average price and the number never sold.",
+                          {**_CATEGORIES, **_COUNT,
+                           "by": {"type": "string", "enum": list(PRODUCT_FIGURES), "description": "What to list by."},
+                           "order": {"type": "string", "enum": ["highest", "lowest"]}}),
+    "customer_summary": Tool(customer_summary, "Number of customers, average spending, repeat customers and the biggest "
+                             "customers.", {**_SELECTION, **_COUNT}),
+    "order_summary": Tool(order_summary, "Orders by status (cancelled, returned), largest orders, best day and average "
+                          "discount.", {**_SELECTION, **_COUNT}),
     "compare_regions": Tool(compare_regions, "Compare sales results between regions.", {**_SELECTION, **_METRIC}),
     "compare_categories": Tool(compare_categories, "Compare sales results between product categories.",
                                {**_SELECTION, **_METRIC}),
@@ -712,18 +851,40 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
         return "draft_purchase_orders", {"plan_ahead_percent": int(ahead.group(1))} if ahead else {}
     if has(r"\b(recommend\w*|advice|advise|suggest\w*|improve\w*|should (we|i)|what can we do|action plan)\b"):
         return "get_recommendations", {}
+    lowest = worst or has(r"\b(cheap(est)?|smallest|minimum|fewest)\b")
+    extreme = lowest or has(r"\b(most|highest|biggest|largest|maximum|greatest|top|expensive|best)\b")
+    listing = {**only_category, **counted, "order": "lowest" if lowest else "highest"}
     if product:
         return "product_details", {**selection, "product": product}
+    if has(r"\b(customers?|clients?|buyers?)\b"):
+        return "customer_summary", {**selection, **counted}
+    if has(r"\bdifference between\b.*\bprices?\b.*\bcosts?\b|\bprices? minus\b"):
+        return "list_products", {**listing, "by": "price_minus_cost"}
+    if has(r"\b(prices?|priced|expensive|cheap(est)?)\b") and not has(r"\b(suppliers?|vendors?|purchas\w*|buy|bought)\b"):
+        return "list_products", {**listing, "by": "price"}
+    if has(r"\bproducts?\b|\bitems?\b"):
+        if has(r"\bcosts?\b") and extreme:
+            return "list_products", {**listing, "by": "cost"}
+        if has(r"\b(most|highest|biggest|largest|least|lowest|fewest)\b.*\b(stock|inventory)\b"):
+            return "list_products", {**listing, "by": "stock"}
+        if has(r"\bnever\b|\bnot (been )?sold\b|\bunsold\b") or (categories and has(r"\b(list|which|what|show)\b") and not (
+                extreme or has(r"\b(sales|sell\w*|sold|revenue|profits?|margins?|stock)\b"))):
+            return "list_products", listing
+        if has(r"\bat a loss\b|\blos(e|es|ing|t) (us )?money\b|\bunprofitable\b"):
+            return "rank_products", {**selection, **counted, "metric": "profit", "order": "worst"}
+    if has(r"\bdiscounts?\b|\b(which|what|best|worst) day\b|\border status\w*\b"
+           r"|\b(largest|biggest|highest) (single )?orders?\b|\b(cancel\w*|returned|rejected|refunded)\b"):
+        return "order_summary", {**selection, **counted}
     if has(r"\blow[- ]?(on |in )?stock\b|\bre-?(order|stock)\w*\b|\bout of stock\b|\brunning (out|low)\b|\bshortages?\b"):
         return "get_low_stock", {**only_category, **counted}
     if has(r"\bstock\b|\binventory\b|\bwarehouse\b|\bhow many (different )?products (do|are|have)\b"):
         return "get_inventory", only_category
     if has(r"\b(employees?|staff|workers?|headcount|payroll|salar(y|ies)|wages?|departments?|human resources|hr|"
-           r"vacation|sick leave|hourly)\b") and not has(r"\bafter salaries\b"):
+           r"vacation|sick leave|hourly)\b|\bwho works?\b") and not has(r"\bafter salaries\b"):
         return "staff_summary", {}
     sold = has(r"\brevenue\b|\bsales\b|\bprofits?\b|\bmargins?\b|\bsold\b|\bselling\b")
-    if has(r"\b(customers?|clients?)\b") or (sold and has(r"\b(suppliers?|vendors?)\b")):
-        return None  # there is no approved calculation of sales per customer or supplier
+    if sold and has(r"\b(suppliers?|vendors?)\b"):
+        return None  # there is no approved calculation of sales per supplier
     if has(r"\b(suppliers?|vendors?|purchas\w*|procurement|spend(ing)?|spent|buy|bought)\b"):
         return "purchase_summary", {**period, **counted}
     if has(r"\bfinanc\w*|\bafter salaries\b|\bincome statement\b|\bnet (profit|result|income)\b|\bgross profit\b"

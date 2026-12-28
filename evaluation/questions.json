@@ -24,5 +24,9 @@
   {"question": "Who are our biggest suppliers?", "expect": "suppliers"},
   {"question": "How much did we spend on purchases in 2024?", "expect": "spent_2024"},
   {"question": "What was our result after salaries in 2024?", "expect": "result_2024"},
-  {"question": "Draft purchase orders for low stock.", "expect": "draft"}
+  {"question": "Draft purchase orders for low stock.", "expect": "draft"},
+  {"question": "Which product has the lowest selling price?", "expect": "cheapest"},
+  {"question": "What is the price of Mountain-200 Black, 38?", "expect": "one_price"},
+  {"question": "How many customers do we have?", "expect": "customers"},
+  {"question": "What is our largest order?", "expect": "largest_order"}
 ]
