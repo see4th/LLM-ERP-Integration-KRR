@@ -2,15 +2,26 @@
 
 import streamlit as st
 
-from dashboard.common import kpi_cards, load_data_or_stop, page_header, show_chart, show_table, sidebar_filters
+from dashboard.common import (
+    kpi_cards, load_data_or_stop, page_header, page_links, show_chart, show_table, sidebar_filters,
+)
 from src import analytics, business_intelligence as bi, eda
 from src.formatting import compact_money, money, month_name, number, percent
+from src.recommendations import build_recommendations
+
+ATTENTION_ITEMS = 3
 
 
 def render() -> None:
-    page_header("Overview", "Revenue, profit, orders and the latest transactions.")
+    page_header("Overview", "How your business is doing, on one page.",
+                "**Revenue** is all the money from sales. **Profit** is what is left after paying for the products. "
+                "**Margin** is the profit from every 100 of sales.\n\n"
+                "Use the filters on the left to look at one period, region or category.\n\n"
+                "Move the mouse over a chart to see the exact numbers.")
     data = load_data_or_stop()
     sales, _ = sidebar_filters(data)
+    page_links([("assistant", "Ask a question"), ("edit", "Add an order, customer or product"),
+                ("procurement", "See what to order"), ("reports", "Make a report")])
     kpis, symbol = bi.sales_kpis(sales), data.currency
 
     kpi_cards([
@@ -25,6 +36,14 @@ def render() -> None:
         st.caption(f"In {month_name(kpis.latest_month)}, the latest month shown, revenue was "
                    f"{money(kpis.latest_month_revenue, symbol).replace('$', chr(92) + '$')}. It {direction} by "
                    f"{percent(abs(kpis.monthly_growth))} compared with the month before.")
+
+    advice = build_recommendations(data.sales, data.levels, symbol, data.employees, data.purchases)[:ATTENTION_ITEMS]
+    if advice:
+        with st.container(border=True):
+            st.markdown("**Needs your attention** :gray[(whole company)]")
+            for item in advice:
+                st.markdown(f":material/arrow_right: **{item.title}**")
+                st.text(item.evidence)
 
     months = analytics.by_month(sales)
     show_chart(eda.sales_trend(months, symbol), "overview_trend")

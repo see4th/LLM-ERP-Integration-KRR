@@ -9,7 +9,9 @@ from src.report_generator import table_to_csv
 
 
 def render() -> None:
-    page_header("Procurement", "What the company buys, from whom, and what to order next.")
+    page_header("Procurement", "What the company buys, from whom, and what to order next.",
+                "Procurement means buying from suppliers.\n\nThe app prepares orders for products that are running out. "
+                "Move the slider to plan further ahead. Then download the list, check it, and send it yourself.")
     data = load_data_or_stop()
     stop_without(data.purchases, "purchase orders")
     summary, suppliers, symbol = (

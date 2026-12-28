@@ -1,4 +1,4 @@
-"""Page 9: upload, check, clean and import data."""
+"""Page 10: upload, check, clean and import data."""
 
 import hashlib
 import os
@@ -9,10 +9,11 @@ import pandas as pd
 import streamlit as st
 from sqlalchemy.exc import SQLAlchemyError
 
-from config.settings import SAMPLE_DIR
-from dashboard.common import get_read_engine, get_write_engine, kpi_cards, page_header, show_table
+from config.settings import RAW_DATA_FILE, SAMPLE_DIR
+from dashboard.common import get_read_engine, get_settings, get_write_engine, kpi_cards, page_header, show_table
 from database import queries
 from database.importer import import_transactions
+from scripts.setup_database import load_bundled_dataset
 from src.formatting import number
 from src.preprocessing import (
     CleaningReport, DataValidationError, clean, list_sqlite_tables, read_csv, read_sqlite_table,
@@ -20,6 +21,7 @@ from src.preprocessing import (
 from src.report_generator import table_to_csv
 from src.schema import COLUMN_TITLES, REQUIRED_COLUMNS
 
+HISTORY_NAMES = {"replace": "File, replaced all data", "add": "File, added to the data", "edit": "Add and Edit page"}
 DATABASE_SUFFIXES = (".db", ".sqlite", ".sqlite3")
 
 
@@ -107,8 +109,25 @@ def _show_import(cleaned: pd.DataFrame, report: CleaningReport, name: str) -> No
             st.success(f"Imported {rows:,} order lines. All pages now use the new data.", icon=":material/check_circle:")
 
 
+def _show_restore() -> None:
+    with st.expander("Go back to the sample data"):
+        st.markdown("This deletes **everything** you added, changed or imported, and loads the included sample data again.")
+        sure = st.checkbox("Yes, delete my changes and load the sample data.")
+        if st.button("Load the sample data", disabled=not (sure and RAW_DATA_FILE.exists()), icon=":material/restart_alt:"):
+            try:
+                with st.spinner("Loading about 121,000 order lines..."):
+                    load_bundled_dataset(get_settings().database_url)
+            except (SQLAlchemyError, OSError):
+                st.error("The sample data could not be loaded.", icon=":material/error:")
+            else:
+                st.session_state.pop("assistant_history", None)
+                st.success("The sample data is back.", icon=":material/check_circle:")
+
+
 def render() -> None:
-    page_header("Data Management", "Upload a CSV or SQLite file, check it, clean it and import it.")
+    page_header("Data Management", "Bring in a whole file of sales, or go back to the sample data.",
+                "1. Choose a file.\n2. Read what was found and cleaned.\n3. Click **Import data**.\n\n"
+                "To add or change just one customer, product or order, use the Add and Edit page.")
     with st.expander("File format and example files"):
         st.markdown(f"**Required columns:** {', '.join(COLUMN_TITLES[name] for name in REQUIRED_COLUMNS)}")
         st.markdown(f"**Optional columns:** "
@@ -139,15 +158,18 @@ def render() -> None:
                                f"clean_{hashlib.sha256(content).hexdigest()[:8]}.csv", "text/csv")
             _show_import(cleaned, report, upload.name)
 
-    st.subheader("Import history")
+    _show_restore()
+    st.subheader("History of changes")
     try:
         history = queries.import_history(get_read_engine())
     except (SQLAlchemyError, ValueError):
         st.error("The database could not be opened. Check DATABASE_URL in the .env file.", icon=":material/error:")
         return
     if history.empty:
-        st.caption("Nothing has been imported yet.")
+        st.caption("Nothing has been changed yet.")
     else:
+        history["mode"] = history["mode"].map(HISTORY_NAMES)
+        history["imported_at"] = history["imported_at"].dt.strftime("%Y-%m-%d %H:%M")
         show_table(history.rename(columns={
-            "source_name": "File", "mode": "Mode", "rows_imported": "Rows imported",
-            "rows_removed": "Rows removed", "imported_at": "Imported at"}))
+            "source_name": "What", "mode": "How", "rows_imported": "Rows saved",
+            "rows_removed": "Rows removed", "imported_at": "When"}))

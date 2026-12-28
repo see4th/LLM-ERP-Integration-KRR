@@ -7,20 +7,17 @@ from src import eda
 from src.llm_assistant import Answer, BusinessAssistant
 from src.query_engine import BusinessData, ToolResult
 
-EXAMPLES = [
-    "What are the total sales this month?",
-    "Which product generates the highest revenue?",
-    "Show me the top five selling products.",
-    "Which products have low stock?",
-    "Compare sales between different regions.",
-    "What is the average profit margin?",
-    "Analyze the monthly sales trend.",
-    "What is our result after salaries?",
-    "How many employees work in each department?",
-    "Who are our biggest suppliers?",
-    "Draft purchase orders for low stock.",
-    "Give me recommendations to improve business performance.",
-]
+EXAMPLE_GROUPS = {
+    "Sales": ["What are the total sales this month?", "Which product generates the highest revenue?",
+              "Show me the top five selling products."],
+    "Compare": ["Compare sales between different regions.", "What is the average profit margin?",
+                "Analyze the monthly sales trend."],
+    "Stock and suppliers": ["Which products have low stock?", "Who are our biggest suppliers?",
+                            "Draft purchase orders for low stock."],
+    "Company": ["What is our result after salaries?", "How many employees work in each department?",
+                "Give me recommendations to improve business performance."],
+}
+EXAMPLES = [question for group in EXAMPLE_GROUPS.values() for question in group]
 
 
 def _plain(text: str) -> str:
@@ -89,7 +86,10 @@ def _show_answer(answer: Answer, data: BusinessData, key: str) -> None:
 
 
 def render() -> None:
-    page_header("AI Business Assistant", "Ask questions about your business in everyday language.")
+    page_header("AI Business Assistant", "Ask questions about your business in everyday language.",
+                "Type a question, or click an example.\n\n**Calculated from your data** is always calculated by the app. "
+                "**AI explanation** is written by the AI, so check it.\n\nThe assistant can only read. It cannot change "
+                "your data.")
     data, settings = load_data_or_stop(), get_settings()
     assistant = BusinessAssistant(data, settings)
     if assistant.mode == "ai":
@@ -104,10 +104,11 @@ def render() -> None:
     history: list[Answer] = st.session_state.setdefault("assistant_history", [])
     question = st.chat_input("Ask about sales, stock, finance, staff or suppliers", max_chars=1000)
     with st.expander("Example questions", expanded=not history):
-        columns = st.columns(2)
-        for index, example in enumerate(EXAMPLES):
-            if columns[index % 2].button(example, key=f"example_{index}", width="stretch"):
-                question = example
+        for column, (group, examples) in zip(st.columns(len(EXAMPLE_GROUPS)), EXAMPLE_GROUPS.items()):
+            column.markdown(f"**{group}**")
+            for example in examples:
+                if column.button(example, key=f"example_{EXAMPLES.index(example)}", width="stretch"):
+                    question = example
     if history and st.button("Clear conversation"):
         history.clear()
         st.rerun()

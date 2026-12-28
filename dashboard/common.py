@@ -48,7 +48,7 @@ def get_settings() -> Settings:
 
 @st.cache_resource
 def get_write_engine() -> Engine:
-    """Engine for imports. Creating it also creates missing tables."""
+    """Engine for imports and edits. Creating it also creates missing tables."""
     return create_write_engine(get_settings().database_url)
 
 
@@ -60,7 +60,7 @@ def get_read_engine() -> Engine:
 
 @st.cache_resource(max_entries=2, show_spinner="Loading business data...")
 def _load_business_data(version: int, database_url: str) -> BusinessData:
-    """Load the data once per import. All pages share it and must not change it."""
+    """Load the data once per import or edit. All pages share it and must not change it."""
     settings, engine = get_settings(), get_read_engine()
     return BusinessData(queries.load_sales(engine), queries.load_products(engine), settings.low_stock_method,
                         settings.low_stock_threshold, settings.currency_symbol,
@@ -78,7 +78,7 @@ def load_data_or_stop() -> BusinessData:
         st.error("The database could not be opened. Check DATABASE_URL in the .env file.", icon=":material/error:")
         st.stop()
     st.info("The database is empty. Load the included AdventureWorks sample data, "
-            "or upload your own CSV file on the Data Management page.", icon=":material/database:")
+            "or bring in your own data on the Data Management or Add and Edit page.", icon=":material/database:")
     if not RAW_DATA_FILE.exists():
         st.warning("The included dataset file is missing. Run: python scripts/build_dataset.py")
     elif st.button("Load the included sample data", type="primary"):
@@ -96,9 +96,26 @@ def stop_without(records: pd.DataFrame, name: str) -> None:
         st.stop()
 
 
-def page_header(title: str, description: str) -> None:
-    st.title(title)
-    st.caption(description)
+def page_header(title: str, description: str, help_text: str = "") -> None:
+    """Show the title, one sentence about the page, and a Help button with a plain explanation."""
+    left, right = st.columns([6, 1], vertical_alignment="center")
+    left.title(title)
+    left.caption(description)
+    if help_text:
+        with right.popover("Help", icon=":material/help:", width="stretch"):
+            st.markdown(help_text)
+
+
+def page_links(links: list[tuple[str, str]]) -> None:
+    """Show links to other pages in one row, as (page name, text)."""
+    pages = st.session_state.get("pages")
+    if pages:  # empty when a page runs on its own, as in the tests
+        for column, (name, text) in zip(st.columns(len(links)), links):
+            column.page_link(pages[name], label=text, icon=pages[name].icon, width="stretch")
+
+
+def _clear_filters(first, last) -> None:
+    st.session_state.update({"filter_start": first, "filter_end": last, "filter_regions": [], "filter_categories": []})
 
 
 def apply_style() -> None:
@@ -127,6 +144,8 @@ def sidebar_filters(data: BusinessData) -> tuple[pd.DataFrame, str]:
         regions = st.multiselect("Regions", data.regions, placeholder="All regions", key="filter_regions")
         categories = st.multiselect("Categories", data.categories, placeholder="All categories",
                                     key="filter_categories")
+        st.button("Clear filters", icon=":material/filter_alt_off:", on_click=_clear_filters, args=(first, last),
+                  disabled=(start, end, regions, categories) == (first, last, [], []), width="stretch")
     saved.update({"saved_start": start, "saved_end": end, "saved_regions": regions, "saved_categories": categories})
     if start > end:
         st.warning("The start date is after the end date.", icon=":material/warning:")

@@ -10,7 +10,9 @@ from src.report_generator import build_report, report_to_csv, report_to_pdf
 
 
 def render() -> None:
-    page_header("Reports", "Create a report for the period and regions chosen in the sidebar, then export it.")
+    page_header("Reports", "Create a report for the period and regions chosen in the sidebar, then export it.",
+                "1. Choose a period, region or category on the left.\n2. Click **Create PDF report**.\n3. Click "
+                "**Download PDF**.\n\nThe CSV file opens in Excel.")
     data = load_data_or_stop()
     sales, selection = sidebar_filters(data)
     report = build_report(sales, data, selection)

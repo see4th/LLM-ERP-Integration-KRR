@@ -9,7 +9,10 @@ from src.formatting import compact_money, number, percent
 
 
 def render() -> None:
-    page_header("Sales Analytics", "Compare sales over time, by product, by category and by region.")
+    page_header("Sales Analytics", "Compare sales over time, by product, by category and by region.",
+                "Click the tabs to switch between time, products, regions and orders.\n\n"
+                "A place or product can sell a lot and still earn little. Look at the **margin** to see how much is left "
+                "from every 100 of sales.")
     data = load_data_or_stop()
     sales, _ = sidebar_filters(data)
     kpis, symbol = bi.sales_kpis(sales), data.currency

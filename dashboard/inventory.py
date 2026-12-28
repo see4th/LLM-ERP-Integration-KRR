@@ -9,7 +9,9 @@ from src.report_generator import table_to_csv
 
 
 def render() -> None:
-    page_header("Inventory Management", "Current stock, availability and products to reorder.")
+    page_header("Inventory Management", "What is in the warehouse, and what is running out.",
+                "A product is **low** when its stock is at or below its limit. You can change this rule on the left.\n\n"
+                "To correct the stock or limit of one product, open the Add and Edit page.")
     data, settings = load_data_or_stop(), get_settings()
     with st.sidebar:
         st.subheader("Low-stock rule")

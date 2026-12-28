@@ -8,7 +8,9 @@ from src.formatting import compact_money, money, number
 
 
 def render() -> None:
-    page_header("Human Resources", "Staff, pay and leave per department.")
+    page_header("Human Resources", "Staff, pay and leave per department.",
+                "See where people work and what each department costs.\n\n"
+                "Yearly pay is an estimate: hourly rate x 2,080 hours, which is 40 hours for 52 weeks.")
     data = load_data_or_stop()
     stop_without(data.employees, "staff records")
     summary, departments, symbol = (

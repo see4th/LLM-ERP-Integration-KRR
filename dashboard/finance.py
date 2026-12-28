@@ -8,7 +8,10 @@ from src.formatting import compact_money
 
 
 def render() -> None:
-    page_header("Finance", "What is left of the revenue after product costs and salaries, for the whole company.")
+    page_header("Finance", "What is left of the revenue after product costs and salaries, for the whole company.",
+                "Start with the revenue. Take away what the products cost: that leaves the **gross profit**. Take away the "
+                "salaries: that leaves the **result**.\n\nBelow zero means that the company lost money.\n\n"
+                "Salaries are an estimate, because the data has only hourly rates.")
     data = load_data_or_stop()
     months = finance.finance_by_month(data.sales, data.employees)
     if months.empty:
