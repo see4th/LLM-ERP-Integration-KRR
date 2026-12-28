@@ -109,6 +109,8 @@ def test_change_requests_are_refused(data, question, client):
     ("get_kpis", {"start_date": "2025-02-01", "end_date": "2025-01-01"}),
     ("rank_products", {"metric": "price"}),
     ("rank_products", {"count": "many"}),
+    ("get_kpis", {"regions": 5}), ("get_kpis", {"period": 3}), ("rank_products", {"metric": ["revenue"]}),
+    ("product_details", {}), ("product_details", {"product": "Spaceship"}),
     ("get_kpis", ["not", "a", "dictionary"]),
 ])
 def test_invalid_calls_are_refused(data, name, arguments):
@@ -118,7 +120,7 @@ def test_invalid_calls_are_refused(data, name, arguments):
 
 def test_every_function_runs_and_can_be_sent_to_the_model(data):
     for name in TOOLS:
-        result = run_tool(data, name, {"term": "margin"} if name == "define_term" else {})
+        result = run_tool(data, name, {"define_term": {"term": "margin"}, "product_details": {"product": "Desk"}}.get(name, {}))
         assert result.facts and json.dumps(result.for_model(), default=str)
         assert "customer" not in json.dumps(result.for_model(), default=str).lower()
     assert len(tool_schemas()) == len(TOOLS)
@@ -256,3 +258,27 @@ def test_settings_hide_the_key_and_check_values(monkeypatch):
     monkeypatch.setenv("LOW_STOCK_THRESHOLD", "many")
     with pytest.raises(ValueError, match="LOW_STOCK_THRESHOLD"):
         load_settings()
+
+
+@pytest.mark.parametrize("question, period, fact", [
+    ("What were the sales in January?", "January 2025", "$250"),
+    ("Explain the drop in sales in February 2025", "February 2025", "$390"),
+    ("Sales between January 2025 and February 2025", "1 January 2025 to 28 February 2025", "$640"),
+    ("How many Desk units did we sell?", "all data", "3 units were sold for $290"),
+    ("Which month had the highest revenue?", "all data", "February 2025 with $390"),
+    ("Which product has the best margin?", "all data", "Lamp ranks first by profit margin: 60.0%"),
+])
+def test_periods_and_products_in_questions(data, question, period, fact):
+    result = BusinessAssistant(data, NO_KEY).ask(question).results[0]
+    assert period in result.period and fact in " ".join(result.facts)
+
+
+@pytest.mark.parametrize("question", ["What were the sales yesterday?", "Sales last week", "Predict sales next month"])
+def test_unsupported_periods_are_explained(data, question):
+    answer = BusinessAssistant(data, NO_KEY).ask(question)
+    assert not answer.results and "months, quarters and years" in " ".join(answer.message.split())
+
+
+@pytest.mark.parametrize("question", ["Who are our top customers?", "What is the revenue per supplier?"])
+def test_missing_calculations_are_not_replaced_by_another(data, question):
+    assert BusinessAssistant(data, NO_KEY).ask(question).message == NOT_UNDERSTOOD_MESSAGE

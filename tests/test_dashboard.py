@@ -108,3 +108,36 @@ def test_wrong_upload_is_explained(app):
     page = open_page("data_management")
     page.file_uploader[0].set_value(("wrong.csv", b"a,b\n1,2\n", "text/csv")).run()
     assert not page.exception and "missing required columns" in page.error[0].value
+
+
+def test_several_regions_can_be_chosen_one_after_the_other(app):
+    page = open_page("overview")
+    for choice in (["Canada"], ["Canada", "France"], ["Canada", "France", "Germany"]):
+        page.sidebar.multiselect[0].set_value(choice).run()
+        assert page.sidebar.multiselect[0].value == choice
+
+
+@pytest.mark.parametrize("change", ["all orders cancelled", "no costs", "no stock", "one row"])
+@pytest.mark.parametrize("name", PAGES)
+def test_pages_handle_unusual_data(empty_app, change, name):
+    raw = read_csv(SAMPLE_DIR / "sample_transactions.csv").head(200)
+    if change == "all orders cancelled":
+        raw["Order Status"] = "Cancelled"
+    elif change == "no costs":
+        raw = raw.drop(columns=["Cost", "Profit"], errors="ignore")
+    elif change == "no stock":
+        raw = raw.drop(columns=["Stock Quantity", "Reorder Point"])
+    else:
+        raw = raw.head(1)
+    engine = create_write_engine(empty_app)
+    import_transactions(engine, clean(raw)[0], "unusual.csv")
+    engine.dispose()
+    page = open_page(name)
+    if name == "assistant":
+        from dashboard.assistant import EXAMPLES
+        for number in range(len(EXAMPLES)):
+            page.button(key=f"example_{number}").click().run()
+            assert not page.exception, page.exception
+    if name == "reports":
+        page.button[0].click().run()
+        assert not page.exception, page.exception

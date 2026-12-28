@@ -73,12 +73,13 @@ def ranked_bars(table: pd.DataFrame, label: str, metric: str, title: str, symbol
     """Horizontal bars, in the order of the table, with the value at the end of each bar."""
     data = table.dropna(subset=[metric]).iloc[::-1]
     prefix = symbol if _is_money(metric) else ""
+    suffix, short, full = ("%", ".1f", ".1f") if metric == "margin" else ("", ".3s", ",.0f")
     colors = [BLUE if value >= 0 else RED for value in data[metric]]
     figure = go.Figure(go.Bar(
         x=data[metric], y=data[label].astype(str), orientation="h", width=0.6,
-        marker={"color": colors, "cornerradius": 4}, texttemplate=f"{prefix}%{{x:.3s}}", textposition="outside",
-        cliponaxis=False, hovertemplate=f"%{{y}}: {prefix}%{{x:,.0f}}<extra></extra>"))
-    figure.update_xaxes(tickprefix=prefix, tickformat="~s", nticks=6)
+        marker={"color": colors, "cornerradius": 4}, texttemplate=f"{prefix}%{{x:{short}}}{suffix}", textposition="outside",
+        cliponaxis=False, hovertemplate=f"%{{y}}: {prefix}%{{x:{full}}}{suffix}<extra></extra>"))
+    figure.update_xaxes(tickprefix=prefix, ticksuffix=suffix, tickformat="~s", nticks=6)
     if len(data):  # leave room for the labels outside the bars
         low, high = min(0, data[metric].min()), max(0, data[metric].max())
         room = (high - low or 1) * 0.16

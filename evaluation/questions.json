@@ -13,5 +13,10 @@
   {"question": "What was the profit in Canada in March 2024?", "expect": "canada_profit"},
   {"question": "Which product category has the highest profit?", "expect": "top_category_profit"},
   {"question": "What was the revenue in 2023?", "expect": "revenue_2023"},
-  {"question": "Show the worst product by profit in 2024", "expect": "worst_profit_2024"}
+  {"question": "Show the worst product by profit in 2024", "expect": "worst_profit_2024"},
+  {"question": "What were the sales in March?", "expect": "latest_march"},
+  {"question": "What were the sales last quarter?", "expect": "last_quarter"},
+  {"question": "What were the sales between January 2024 and March 2024?", "expect": "first_quarter_2024"},
+  {"question": "Which month had the highest revenue?", "expect": "best_month"},
+  {"question": "How many units of Mountain-200 Black, 38 did we sell?", "expect": "one_product"}
 ]

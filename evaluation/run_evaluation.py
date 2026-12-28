@@ -92,6 +92,11 @@ def expected_answers() -> dict[str, list[str]]:
         "canada_profit": [money(total("gain", prefix="2024-03", Region="Canada")["all"])],
         "top_category_profit": [top_category, money(categories[top_category])],
         "revenue_2023": [money(total("Total Revenue", prefix="2023")["all"])],
+        "latest_march": [money(months[max(key for key in months if key.endswith("-03"))])],
+        "last_quarter": [money(sum(months[key] for key in ("2025-01", "2025-02", "2025-03")))],
+        "first_quarter_2024": [money(sum(months[key] for key in ("2024-01", "2024-02", "2024-03")))],
+        "best_month": [month_label[best_month], money(months[best_month])],
+        "one_product": [f"{units['Mountain-200 Black, 38']:,}", money(products["Mountain-200 Black, 38"])],
         "worst_profit_2024": [last_loser, money(worst_2024[last_loser])],
     }
 

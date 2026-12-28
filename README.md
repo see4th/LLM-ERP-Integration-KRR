@@ -86,7 +86,7 @@ For **AI mode**, copy `.env.example` to `.env`, fill in `LLM_API_KEY` and `LLM_M
 .venv\Scripts\python evaluation\run_evaluation.py
 ```
 
-The tests use a fake AI service, so they cost nothing. The evaluation compares 15 answers with values calculated separately from the raw file.
+The tests use a fake AI service, so they cost nothing. The evaluation compares 20 answers with values calculated separately from the raw file.
 
 ## Data
 
