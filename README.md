@@ -62,9 +62,19 @@ If the browser does not open, go to <http://localhost:8510>. Press `Ctrl+C` to s
 | Procurement | See purchases and suppliers, and get drafts of the next purchase orders |
 | AI Business Assistant | Ask questions, or click an example |
 | Reports | Export a report as PDF or CSV |
-| Data Management | Upload your own CSV or SQLite file, check it, clean it and import it |
+| Add and Edit | Add, change or delete customers, products and orders, and correct the stock |
+| Data Management | Import a CSV or SQLite file, see the history of changes, or go back to the sample data |
 
-The filters on the left limit the Overview, Sales and Reports pages to a period, region or category.
+Every page has a **Help** button that explains it in simple words. The filters on the left limit the Overview, Sales and Reports pages to a period, region or category.
+
+### Change your data
+
+Only a person can change data, on the last two pages. The AI assistant can only read.
+
+- A new order is calculated by the application and its units are taken out of the stock. If there is not enough stock, it says so and saves nothing.
+- When you cancel or delete an order, its units go back into the stock.
+- A customer with orders and a product that was sold cannot be deleted, because the sales history needs them.
+- To undo everything, open Data Management and choose **Go back to the sample data**.
 
 ### Demo mode and AI mode
 
@@ -79,7 +89,7 @@ For **AI mode**, copy `.env.example` to `.env`, fill in `LLM_API_KEY` and `LLM_M
 | `app.py` | Starts the application and the menu |
 | `config/settings.py` | Reads the settings from `.env` |
 | `data/` | The dataset, examples and the glossary |
-| `database/` | Tables, import and read-only queries |
+| `database/` | Tables, file import, editing (`editor.py`) and read-only queries |
 | `src/schema.py` | The list of columns that all parts share |
 | `src/preprocessing.py` | Checks and cleans files |
 | `src/analytics.py` | Calculates sales by month, product, category and region |
@@ -92,7 +102,7 @@ For **AI mode**, copy `.env.example` to `.env`, fill in `LLM_API_KEY` and `LLM_M
 | `src/glossary.py` | Finds definitions of business terms |
 | `src/recommendations.py` | Suggests actions, with the evidence |
 | `src/report_generator.py` | Creates PDF and CSV reports |
-| `dashboard/` | The nine pages |
+| `dashboard/` | The ten pages |
 | `tests/`, `evaluation/` | Check that everything works and that the numbers are right |
 | `notebooks/` | Step-by-step exploration of the data |
 
@@ -125,6 +135,7 @@ The data is Microsoft's **AdventureWorks sample about a fictional company**, not
 ![Procurement](docs/images/procurement.png)
 ![AI Business Assistant](docs/images/assistant.png)
 ![Reports](docs/images/reports.png)
+![Add and Edit](docs/images/edit_data.png)
 ![Data Management](docs/images/data_management.png)
 
 </details>

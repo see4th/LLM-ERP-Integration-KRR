@@ -18,9 +18,9 @@ Expected values were calculated separately from the raw CSV files.
 | Analyze the monthly sales trend. | April 2025; $5,222,758; June 2025; $47,492 | Correct | 0.03 |
 | Give me recommendations to improve business performance. | 33 products lost money; $137,731 | Correct | 0.33 |
 | What is the total revenue? | $109,846,379 | Correct | 0.07 |
-| How many orders do we have? | 31,465 | Correct | 0.07 |
-| What is the average order value? | $3,491.07 | Correct | 0.06 |
-| What was the profit in Canada in March 2024? | $14,713 | Correct | 0.03 |
+| How many orders do we have? | 31,465 | Correct | 0.06 |
+| What is the average order value? | $3,491.07 | Correct | 0.07 |
+| What was the profit in Canada in March 2024? | $14,713 | Correct | 0.02 |
 | Which product category has the highest profit? | Bikes; $10,519,278 | Correct | 0.02 |
 | What was the revenue in 2023? | $31,604,924 | Correct | 0.03 |
 | Show the worst product by profit in 2024 | Touring-1000 Yellow, 60; -$177,552 | Correct | 0.03 |
@@ -33,5 +33,5 @@ Expected values were calculated separately from the raw CSV files.
 | How much do we pay in salaries per year? | $10,971,156 | Correct | 0.01 |
 | Who are our biggest suppliers? | Superior Bicycles; $4,373,662; $62,490,166 | Correct | 0.01 |
 | How much did we spend on purchases in 2024? | $19,835,264 | Correct | 0.01 |
-| What was our result after salaries in 2024? | -$1,262,690 | Correct | 0.04 |
+| What was our result after salaries in 2024? | -$1,262,690 | Correct | 0.03 |
 | Draft purchase orders for low stock. | 6 products; 5 should be ordered now, for $310,017 | Correct | 0.01 |

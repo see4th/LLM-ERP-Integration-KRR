@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-import pandas as pd
-from sqlalchemy import Engine, func, inspect, select
+from datetime import date
 
-from database.models import Employee, ImportLog, Order, OrderItem, Product, Purchase
+import pandas as pd
+from sqlalchemy import Engine, func, inspect, or_, select
+
+from database.models import Customer, Employee, ImportLog, Order, OrderItem, Product, Purchase
 
 
 def has_data(engine: Engine) -> bool:
@@ -17,7 +19,7 @@ def has_data(engine: Engine) -> bool:
 
 
 def data_version(engine: Engine) -> int:
-    """Return the number of the last import. Pages use it to know when to reload."""
+    """Return the number of the last import or edit. Pages use it to know when to reload."""
     if not inspect(engine).has_table("import_log"):
         return 0
     with engine.connect() as connection:
@@ -58,6 +60,72 @@ def load_products(engine: Engine) -> pd.DataFrame:
     return frame
 
 
+def customer_label(customer_id: str, name: str | None, region: str) -> str:
+    """Describe a customer. The included data has numbers instead of names."""
+    return f"{name} ({customer_id}), {region}" if name else f"Customer {customer_id}, {region}"
+
+
+def find_customers(engine: Engine, words: str = "", limit: int = 50) -> dict[str, dict]:
+    """Return customers whose name, ID or region contains the words, by ID. Named customers come first."""
+    statement = select(Customer.__table__)
+    if words.strip():
+        statement = statement.where(or_(*(column.icontains(words.strip(), autoescape=True) for column in
+                                          (Customer.customer_name, Customer.customer_id, Customer.region))))
+    statement = statement.order_by(Customer.customer_name.is_(None), Customer.customer_name, Customer.customer_id)
+    with engine.connect() as connection:
+        return {row["customer_id"]: dict(row) for row in connection.execute(statement.limit(limit)).mappings()}
+
+
+def find_orders(engine: Engine, words: str = "", limit: int = 50) -> dict[str, dict]:
+    """Return orders whose number or customer matches the words, by ID, newest first."""
+    statement = select(Order.__table__, Customer.customer_name).join(
+        Customer, Customer.customer_id == Order.customer_id)
+    if words.strip():
+        statement = statement.where(or_(
+            Order.order_id == words.strip(), Order.customer_id == words.strip(),
+            Customer.customer_name.icontains(words.strip(), autoescape=True)))
+    with engine.connect() as connection:
+        rows = connection.execute(statement.order_by(Order.order_date.desc(), Order.order_id.desc()).limit(limit))
+        return {row["order_id"]: dict(row) for row in rows.mappings()}
+
+
+def order_lines(engine: Engine, order_id: str) -> pd.DataFrame:
+    """Return the products of one order."""
+    statement = select(Product.product_name, OrderItem.quantity, OrderItem.unit_price, OrderItem.total_revenue).join(
+        Product, Product.product_id == OrderItem.product_id).where(
+        OrderItem.order_id == order_id).order_by(OrderItem.line_number)
+    with engine.connect() as connection:
+        return pd.read_sql(statement, connection)
+
+
+def load_catalogue(engine: Engine) -> dict[str, dict]:
+    """Return every product by ID with all its details, for editing."""
+    with engine.connect() as connection:
+        rows = connection.execute(select(Product.__table__).order_by(Product.product_name)).mappings()
+        return {row["product_id"]: dict(row) for row in rows}
+
+
+def usual_price(engine: Engine, product: dict) -> float | None:
+    """Return the selling price, or the price of the last sale when none is stored."""
+    if product["sale_price"] is not None:
+        return product["sale_price"]
+    statement = select(OrderItem.unit_price).join(Order, Order.order_id == OrderItem.order_id).where(
+        OrderItem.product_id == product["product_id"]).order_by(Order.order_date.desc()).limit(1)
+    with engine.connect() as connection:
+        return connection.scalar(statement)
+
+
+def regions(engine: Engine) -> list[str]:
+    """Return every region in use."""
+    with engine.connect() as connection:
+        return sorted(connection.scalars(select(Customer.region).distinct()))
+
+
+def last_order_date(engine: Engine) -> date | None:
+    with engine.connect() as connection:
+        return connection.scalar(select(func.max(Order.order_date)))
+
+
 def _load_table(engine: Engine, model: type, day: str) -> pd.DataFrame:
     """Return a whole table. A database made by an older version gives an empty one."""
     columns = list(model.__table__.columns.keys())
@@ -81,7 +149,7 @@ def load_purchases(engine: Engine) -> pd.DataFrame:
 
 
 def import_history(engine: Engine, limit: int = 20) -> pd.DataFrame:
-    """Return the most recent imports, newest first."""
+    """Return the most recent imports and edits, newest first."""
     statement = select(
         ImportLog.imported_at, ImportLog.source_name, ImportLog.mode,
         ImportLog.rows_imported, ImportLog.rows_removed,

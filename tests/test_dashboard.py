@@ -11,7 +11,7 @@ from src.company_records import read_employees, read_purchases
 from src.preprocessing import clean, read_csv
 
 PAGES = ["overview", "sales", "inventory", "finance", "human_resources", "procurement", "assistant", "reports",
-         "data_management"]
+         "edit_data", "data_management"]
 
 
 @pytest.fixture
@@ -47,7 +47,7 @@ def test_page_opens(app, name):
     assert page.title[0].value and not page.error
 
 
-@pytest.mark.parametrize("name", PAGES[:-1])
+@pytest.mark.parametrize("name", PAGES[:-2])
 def test_page_explains_an_empty_database(empty_app, name):
     page = open_page(name)
     assert "database is empty" in page.info[0].value
@@ -151,3 +151,60 @@ def test_drafts_change_with_planning_ahead(app):
     before = len(page.dataframe[0].value)
     page.slider[0].set_value(100).run()
     assert not page.exception and len(page.dataframe[0].value) > before
+
+
+def control(items, start):
+    """Find a control by the first part of its key, because every saved change renames the controls."""
+    return next(item for item in items if (item.key or "").startswith(start))
+
+
+def press(page, label):
+    next(button for button in page.button if button.label == label).click().run()
+    assert not page.exception, page.exception
+
+
+def test_add_customer_product_and_order_through_the_page(app):
+    page = open_page("edit_data")
+    control(page.text_input, "new_customer").set_value("Biskra Bikes")
+    control(page.selectbox, "new_customer").set_value("Canada")
+    press(page, "Save customer")
+    assert "Biskra Bikes was added" in page.success[0].value
+
+    control(page.text_input, "new_product").set_value("City Bike")
+    control(page.selectbox, "new_product").set_value("Bikes")
+    next(item for item in page.number_input if item.label.startswith("Selling price")).set_value(200.0)
+    next(item for item in page.number_input if item.label == "In stock").set_value(5.0)
+    press(page, "Save product")
+    assert "City Bike was added" in page.success[0].value
+
+    control(page.text_input, "order_words").set_value("Biskra").run()
+    box = control(page.selectbox, "order_customer")
+    box.set_value(next(option for option in box.options if "Biskra Bikes" in option)).run()
+    control(page.multiselect, "order_products").select("City Bike").run()
+    control(page.number_input, "quantity").set_value(2).run()
+    assert next(item for item in page.metric if item.label == "Order total").value == "$400.00"
+    press(page, "Save order")
+    assert page.success and "was saved" in page.success[0].value
+
+
+def test_mistakes_on_the_edit_page_are_explained(app):
+    page = open_page("edit_data")
+    press(page, "Save customer")
+    assert "Please fill in the customer name" in page.error[0].value
+
+
+def test_product_can_be_changed_and_delete_needs_a_tick(app):
+    page = open_page("edit_data")
+    page.segmented_control(key="mode_products").set_value("Change or delete").run()
+    assert next(button for button in page.button if button.label == "Delete product").disabled
+    next(item for item in page.number_input if item.label == "In stock").set_value(1234.0)
+    press(page, "Save changes")
+    assert "was changed" in page.success[0].value
+
+
+def test_filters_can_be_cleared(app):
+    page = open_page("overview")
+    before = page.metric[0].value
+    page.sidebar.multiselect[0].select("Canada").run()
+    press(page, "Clear filters")
+    assert page.metric[0].value == before and page.sidebar.multiselect[0].value == []

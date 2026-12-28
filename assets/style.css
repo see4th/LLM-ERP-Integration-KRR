@@ -15,3 +15,10 @@ h2, h3 { font-weight: 600 !important; }
 .mode-demo { background: #fdf0d5; color: #7a4b00; }
 .mode-ai { background: #ddebfb; color: #0e3d7e; }
 .block-label { font-size: 0.78rem; font-weight: 600; color: #5b6675; margin: 0.4rem 0 0.2rem; }
+
+/* Friendlier controls: clear buttons and links that react to the mouse */
+[data-testid="stPageLink"] a { background: #ffffff; border: 1px solid #d5dce6; border-radius: 10px; padding: 10px 14px; }
+[data-testid="stPageLink"] a:hover { border-color: #2a78d6; background: #f1f6fd; }
+[data-testid="stButton"] button, [data-testid="stFormSubmitButton"] button { border-radius: 8px; }
+[data-testid="stForm"] { background: #ffffff; border-radius: 10px; }
+[data-testid="stTabs"] button[role="tab"] p { font-size: 1rem; font-weight: 600; }

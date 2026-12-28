@@ -9,16 +9,18 @@ from src.report_generator import table_to_csv
 
 
 def render() -> None:
-    page_header("Inventory Management", "Current stock, availability and products to reorder.")
+    page_header("Inventory Management", "What is in the warehouse, and what is running out.",
+                "A product is **low** when its stock is at or below its limit. You can change this rule on the left.\n\n"
+                "To correct the stock or limit of one product, open the Add and Edit page.")
     data, settings = load_data_or_stop(), get_settings()
     with st.sidebar:
         st.subheader("Low-stock rule")
         method = st.radio("Limit", ["reorder_point", "threshold"],
                           index=["reorder_point", "threshold"].index(settings.low_stock_method),
-                          format_func={"reorder_point": "Each product's reorder point",
+                          format_func={"reorder_point": "Each product's own limit",
                                        "threshold": "Same limit for all products"}.get)
         threshold = st.number_input("General limit (units)", 0, 100_000, settings.low_stock_threshold, step=10,
-                                    help="Also used for products that have no reorder point.")
+                                    help="Also used for products that have no limit of their own.")
         st.caption("This changes the page only. The assistant and the reports use the values in the .env file.")
     levels = bi.stock_levels(data.products, method, int(threshold))
     summary, low = bi.inventory_summary(levels), bi.low_stock_products(levels)
