@@ -51,12 +51,23 @@ def _delete(name: str, record: str, action: Callable[[], object]) -> None:
             _save(action, f"The {name} was deleted.")
 
 
+def complete(typed: str | None, options: list[str]) -> str | None:
+    """Turn 'alg' or 'algeria' into 'Algeria' when only one option fits. Any other text is a new value."""
+    text = " ".join((typed or "").split()).lower()
+    if not text:
+        return None
+    same = [option for option in options if option.lower() == text]
+    fits = same or [option for option in options if option.lower().startswith(text)]
+    return fits[0] if len(fits) == 1 else typed
+
+
 def _choose(options: list[str], label: str, key: str, current: str | None = None, help_text: str | None = None):
     """A list in which a new value can also be typed."""
     if current and current not in options:
         options = [current, *options]
-    return st.selectbox(label, options, index=options.index(current) if current else None, key=key,
-                        accept_new_options=True, placeholder="Choose one, or type a new one", help=help_text)
+    typed = st.selectbox(label, options, index=options.index(current) if current else None, key=key,
+                         accept_new_options=True, placeholder="Choose one, or type a new one", help=help_text)
+    return complete(typed, options)
 
 
 def _customer_label(row: dict) -> str:
@@ -80,7 +91,7 @@ def _customers() -> None:
         with st.form(_key("new_customer"), border=True):
             name, region = _customer_fields(_key("new_customer"))
             if st.form_submit_button("Save customer", type="primary", icon=":material/save:"):
-                _save(lambda: editor.save_customer(engine, name, region), f"Customer {name} was added with number {{id}}.")
+                _save(lambda: editor.save_customer(engine, name, region), f"Customer {name} ({region}) was added with number {{id}}.")
         return
     words = st.text_input("Search by name, number or region", key="find_customer", icon=":material/search:")
     found = queries.find_customers(get_read_engine(), words)
@@ -92,7 +103,7 @@ def _customers() -> None:
     with st.form(f"customer_{chosen}", border=True):
         name, region = _customer_fields(_key(f"customer_{chosen}"), found[chosen])
         if st.form_submit_button("Save changes", type="primary", icon=":material/save:"):
-            _save(lambda: editor.save_customer(engine, name, region, chosen), f"Customer {name} was changed.")
+            _save(lambda: editor.save_customer(engine, name, region, chosen), f"Customer {name} ({region}) was changed.")
     _delete("customer", chosen, lambda: editor.delete_customer(engine, chosen))
 
 
@@ -132,7 +143,7 @@ def _products() -> None:
             values = _product_fields(_key("new_product"), catalogue)
             if st.form_submit_button("Save product", type="primary", icon=":material/save:"):
                 _save(lambda: editor.save_product(engine, **values),
-                      f"Product {values['name']} was added with number {{id}}.")
+                      f"Product {values['name']} ({values['category']}) was added with number {{id}}.")
         return
     if not catalogue:
         st.info("There are no products yet.", icon=":material/info:")

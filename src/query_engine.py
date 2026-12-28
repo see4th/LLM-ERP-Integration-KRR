@@ -20,6 +20,7 @@ from src.company_records import EMPLOYEE_COLUMNS, PURCHASE_COLUMNS
 from src.formatting import day, money, month_name, number, percent
 from src.glossary import search_glossary
 from src.recommendations import Recommendation, build_recommendations
+from src.schema import ARAB_COUNTRIES
 
 PERIODS = ["all", "this_month", "last_month", "this_quarter", "last_quarter", "this_year", "last_year",
            "last_3_months", "last_6_months", "last_12_months"]
@@ -150,6 +151,9 @@ def _choices(values: object, allowed: list[str], label: str) -> tuple[str, ...]:
     chosen = []
     for value in values:
         name = known.get(str(value).strip().lower())
+        if name is None and label == "region" and str(value).strip().title() in ARAB_COUNTRIES:
+            raise QueryError(f"There are no sales in {str(value).strip().title()} yet. "
+                             f"Regions with sales: {', '.join(allowed)}.")
         if name is None:
             raise QueryError(f"There is no {label} called {value!r}. Available: {', '.join(allowed)}.")
         chosen.append(name)
@@ -673,7 +677,9 @@ def understand_question(question: str, data: BusinessData) -> tuple[str, dict] |
     # Words inside a product name, such as 'Bike' in 'Hitch Rack - 4-Bike', are not categories.
     text = text.replace(product, " ") if product else text
     selection = _find_period(text, data.last_day)
-    regions, categories = _mentioned(text, data.regions), _mentioned(text, data.categories)
+    # Countries without sales are recognised too. Otherwise the answer would be the total of all regions.
+    regions = _mentioned(text, sorted({*data.regions, *ARAB_COUNTRIES}))
+    categories = _mentioned(text, data.categories)
     if regions:
         selection["regions"] = regions
     if categories:
