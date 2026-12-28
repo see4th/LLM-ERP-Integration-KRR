@@ -23,6 +23,10 @@ if not exist "data\processed\erp.db" (
 echo Starting. The application opens in your browser at http://localhost:8510
 echo Keep this window open. Close it to stop the application, and start again after changing .env.
 ".venv\Scripts\python.exe" -m streamlit run app.py
+echo.
+echo The application has stopped. If you did not stop it, read the message above.
+echo If the message says that port 8510 is not available, the application is already open: go to http://localhost:8510
+pause
 exit /b
 :failed
 echo Something went wrong. Read the message above.
