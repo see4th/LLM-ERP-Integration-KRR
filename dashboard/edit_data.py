@@ -8,7 +8,7 @@ from datetime import date
 import streamlit as st
 from sqlalchemy.exc import SQLAlchemyError
 
-from dashboard.common import get_read_engine, get_settings, get_write_engine, page_header, show_table
+from dashboard.common import get_read_engine, get_settings, get_write_engine, page_header, plain, show_table
 from database import editor, queries
 from database.editor import EditError, OrderLine
 from src.formatting import money
@@ -23,7 +23,7 @@ def _save(action: Callable[[], object], message: str) -> None:
     try:
         result = action()
     except EditError as error:
-        st.error(str(error), icon=":material/error:")
+        st.error(plain(str(error)), icon=":material/error:")
     except SQLAlchemyError:
         st.error("The change could not be saved. Nothing was changed.", icon=":material/error:")
     else:
@@ -166,7 +166,7 @@ def _new_order() -> None:
         product = catalogue[product_id]
         name, amount, price, discount, result = st.columns([3, 1.4, 1.6, 1.4, 1.4], vertical_alignment="bottom")
         stock = product["stock_quantity"]
-        name.markdown(f"**{product['product_name']}**  \n:gray[In stock: {'unknown' if stock is None else f'{stock:,.0f}'}]")
+        name.markdown(f"**{plain(product['product_name'])}**  \n:gray[In stock: {'unknown' if stock is None else f'{stock:,.0f}'}]")
         quantity = amount.number_input("Quantity", min_value=1, value=1, step=1, key=_key(f"quantity_{product_id}"))
         unit_price = price.number_input(f"Price ({symbol})", min_value=0.0, step=0.01, format="%.2f",
                                         value=round(queries.usual_price(reader, product) or 0.0, 2),
@@ -241,7 +241,7 @@ def render() -> None:
     # The place for the message always exists. Otherwise the tabs would move and jump back to the first one.
     place = st.empty()
     if message:
-        place.success(message, icon=":material/check_circle:")
+        place.success(plain(message), icon=":material/check_circle:")
     try:
         get_write_engine()
     except (SQLAlchemyError, ValueError):

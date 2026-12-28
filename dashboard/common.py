@@ -96,6 +96,13 @@ def stop_without(records: pd.DataFrame, name: str) -> None:
         st.stop()
 
 
+def plain(text: str) -> str:
+    """Show text exactly as written: no Markdown, links, formulas or HTML from data or AI."""
+    for character in "\\`*_{}[]()#+-.!|~<>$:":
+        text = text.replace(character, "\\" + character)
+    return text
+
+
 def page_header(title: str, description: str, help_text: str = "") -> None:
     """Show the title, one sentence about the page, and a Help button with a plain explanation."""
     left, right = st.columns([6, 1], vertical_alignment="center")

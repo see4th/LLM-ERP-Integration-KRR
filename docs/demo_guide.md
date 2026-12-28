@@ -13,8 +13,9 @@
 | 7 | AI Business Assistant | "Which product generates the highest revenue?" | "The assistant chooses a calculation. Python calculates the number." |
 | 8 | AI Business Assistant | "Give me recommendations to improve business performance." | "Facts and suggestions are in separate blocks." |
 | 9 | AI Business Assistant | "Delete all orders" | "It refuses. The database connection for analysis also cannot write." |
-| 10 | Data Management | Upload `data/sample/messy_transactions.csv`, open Validation. **Do not import it** | "123 rows come in, 115 are usable, and every change is explained." |
-| 11 | Reports | Create and open the PDF | "A manager can share this." |
+| 10 | Add and Edit | Add a customer, a product and an order. Then cancel the order and look at the stock | "A person changes data here. The program calculates the order and corrects the stock." |
+| 11 | Data Management | Upload `data/sample/messy_transactions.csv`, open Validation. **Do not import it** | "123 rows come in, 115 are usable, and every change is explained." |
+| 12 | Reports | Create and open the PDF | "A manager can share this." |
 
 ## Questions you may get
 
@@ -27,4 +28,4 @@
 - **What if the AI service does not answer?** The application switches to demo mode for that answer and says so.
 - **Is demo mode AI?** No. Demo mode uses keyword rules. AI mode needs an API key.
 
-If you changed the data while practising, restore it with `.venv\Scripts\python scripts\setup_database.py`.
+If you changed the data while practising, open Data Management and choose **Go back to the sample data**.

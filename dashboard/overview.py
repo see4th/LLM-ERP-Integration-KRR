@@ -3,7 +3,7 @@
 import streamlit as st
 
 from dashboard.common import (
-    kpi_cards, load_data_or_stop, page_header, page_links, show_chart, show_table, sidebar_filters,
+    kpi_cards, load_data_or_stop, page_header, page_links, plain, show_chart, show_table, sidebar_filters,
 )
 from src import analytics, business_intelligence as bi, eda
 from src.formatting import compact_money, money, month_name, number, percent
@@ -42,7 +42,7 @@ def render() -> None:
         with st.container(border=True):
             st.markdown("**Needs your attention** :gray[(whole company)]")
             for item in advice:
-                st.markdown(f"- **{item.title}.** {item.evidence.replace('$', chr(92) + '$')}")
+                st.markdown(f"- **{plain(item.title)}.** {plain(item.evidence)}")
 
     months = analytics.by_month(sales)
     show_chart(eda.sales_trend(months, symbol), "overview_trend")
