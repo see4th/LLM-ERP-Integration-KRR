@@ -27,7 +27,8 @@ HISTORY_MESSAGES = 6
 READ_ONLY_MESSAGE = "This assistant can only read and analyse data. It cannot change or delete anything or run SQL."
 NOT_UNDERSTOOD_MESSAGE = (
     "I could not match this question to a calculation. You can ask about sales, profit, margin, orders, products, "
-    "regions, categories, monthly or yearly results, stock and recommendations."
+    "regions, categories, monthly or yearly results, stock, finance, staff, suppliers, purchase orders and "
+    "recommendations."
 )
 
 
@@ -58,9 +59,16 @@ _NUMBER = re.compile(
 _UNITS = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "bn": 1e9, "billion": 1e9}
 
 
+def _english_numbers(text: str) -> str:
+    """Rewrite numbers such as '10 971 156' and '33,6 %' (French) as '10,971,156' and '33.6 %'."""
+    text = re.sub(r"(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)",
+                  lambda match: re.sub(r"\s", ",", match.group(0)), text)
+    return re.sub(r"(?<=\d),(?=\d{1,2}(?!\d))", ".", text)
+
+
 def _numbers(text: str) -> list[tuple[str, float, float, bool]]:
     """Return (text, value, rounding tolerance, is plain integer) for each number."""
-    found = []
+    found, text = [], _english_numbers(text)
     for match in _NUMBER.finditer(text):
         value, unit = match["value"].replace(",", ""), (match["unit"] or "").lower()
         scale = _UNITS.get(unit, 1.0)
@@ -73,7 +81,8 @@ def _numbers(text: str) -> list[tuple[str, float, float, bool]]:
 def find_unverified_numbers(text: str, sources: list[str]) -> list[str]:
     """Return the numbers in the AI text that do not appear in the calculated results.
 
-    Rounded forms such as 'about 4.4 million' for 4,400,593 are accepted. Small counts
+    Rounded forms such as 'about 4.4 million' for 4,400,593 are accepted, and so are cut-off
+    forms such as 'over 24.1 million' for 24,184,609. Small counts
     and years are ignored because they are normal in ordinary sentences.
     """
     known = [value for source in sources for _, value, _, _ in _numbers(source)]
@@ -81,7 +90,7 @@ def find_unverified_numbers(text: str, sources: list[str]) -> list[str]:
     for label, value, tolerance, plain in _numbers(text):
         if plain and (value <= 12 or 1900 <= value <= 2100):
             continue
-        if not any(abs(value - other) <= tolerance * 1.001 for other in known):
+        if not any(-tolerance * 1.001 <= other - value < tolerance * 2 for other in known):
             unverified.append(label)
     return list(dict.fromkeys(unverified))
 
@@ -93,7 +102,7 @@ def _explain_error(error: Exception) -> str:
     if isinstance(error, (openai.AuthenticationError, openai.PermissionDeniedError)):
         return "The AI service rejected the API key."
     if isinstance(error, openai.RateLimitError):
-        return "The AI service limit or credit was reached."
+        return "The AI service limit or credit was reached. Free keys allow only a few questions per minute."
     if isinstance(error, openai.APITimeoutError):
         return "The AI service took too long to answer."
     if isinstance(error, openai.APIConnectionError):
@@ -101,6 +110,15 @@ def _explain_error(error: Exception) -> str:
     if isinstance(error, openai.NotFoundError):
         return "The AI model or address in the settings was not found."
     return "The AI service returned an error."
+
+
+def _repeat_call(call: object) -> dict:
+    """Return a function call in the form in which it is sent back to the model."""
+    content = {"id": call.id, "type": "function",
+               "function": {"name": call.function.name, "arguments": call.function.arguments}}
+    # Gemini signs its calls and refuses the next request when the signature is missing.
+    extra = getattr(call, "extra_content", None)
+    return {**content, "extra_content": extra} if extra else content
 
 
 class BusinessAssistant:
@@ -168,10 +186,8 @@ class BusinessAssistant:
             if last_round or not calls:
                 text = (reply.content or "").strip() if reply is not None else ""
                 break
-            messages.append({"role": "assistant", "content": reply.content or "", "tool_calls": [
-                {"id": call.id, "type": "function",
-                 "function": {"name": call.function.name, "arguments": call.function.arguments}}
-                for call in calls]})
+            messages.append({"role": "assistant", "content": reply.content or "",
+                             "tool_calls": [_repeat_call(call) for call in calls]})
             for call in calls:
                 content = self._run_call(call.function.name, call.function.arguments, results)
                 sources.append(content)

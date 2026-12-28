@@ -1,4 +1,4 @@
-"""Write cleaned transactions to the database. This is the only module that changes data."""
+"""Write cleaned data to the database. This is the only module that changes data."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from datetime import datetime
 import pandas as pd
 from sqlalchemy import Connection, Engine, bindparam, delete, func, insert, select, update
 
-from database.models import Customer, ImportLog, Order, OrderItem, Product
+from database.models import Customer, Employee, ImportLog, Order, OrderItem, Product, Purchase
 from src.schema import UNKNOWN
 
 IMPORT_MODES = ("replace", "add")
@@ -86,7 +86,8 @@ def import_transactions(engine: Engine, data: pd.DataFrame, source_name: str,
                         mode: str = "replace", rows_removed: int = 0) -> int:
     """Import cleaned data in one transaction and return the number of order lines written.
 
-    replace: delete all current data first.
+    replace: delete all current data first, also staff and purchases, because they belong to
+             the company whose data is replaced.
     add:     keep current data. An order that is already stored is replaced by the new
              version, so importing the same file twice never creates duplicates.
     """
@@ -97,7 +98,7 @@ def import_transactions(engine: Engine, data: pd.DataFrame, source_name: str,
     tables = _split_tables(data)
     with engine.begin() as connection:  # any error rolls everything back
         if mode == "replace":
-            for model in (OrderItem, Order, Product, Customer):
+            for model in (OrderItem, Order, Product, Customer, Employee, Purchase):
                 connection.execute(delete(model))
         else:
             tables["products"] = _keep_known_details(connection, tables["products"], data)
@@ -114,3 +115,12 @@ def import_transactions(engine: Engine, data: pd.DataFrame, source_name: str,
             "mode": mode, "rows_imported": len(data), "rows_removed": int(rows_removed),
         }])
     return len(data)
+
+
+def import_company_records(engine: Engine, employees: pd.DataFrame, purchases: pd.DataFrame) -> None:
+    """Replace the staff and purchase records in one transaction."""
+    with engine.begin() as connection:
+        for model, frame, day in ((Employee, employees, "hire_date"), (Purchase, purchases, "order_date")):
+            connection.execute(delete(model))
+            if len(frame):
+                connection.execute(insert(model), _records(frame.assign(**{day: frame[day].dt.date})))

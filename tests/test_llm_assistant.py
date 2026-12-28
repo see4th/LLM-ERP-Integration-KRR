@@ -118,9 +118,9 @@ def test_invalid_calls_are_refused(data, name, arguments):
         run_tool(data, name, arguments)
 
 
-def test_every_function_runs_and_can_be_sent_to_the_model(data):
+def test_every_function_runs_and_can_be_sent_to_the_model(company):
     for name in TOOLS:
-        result = run_tool(data, name, {"define_term": {"term": "margin"}, "product_details": {"product": "Desk"}}.get(name, {}))
+        result = run_tool(company, name, {"define_term": {"term": "margin"}, "product_details": {"product": "Desk"}}.get(name, {}))
         assert result.facts and json.dumps(result.for_model(), default=str)
         assert "customer" not in json.dumps(result.for_model(), default=str).lower()
     assert len(tool_schemas()) == len(TOOLS)
@@ -150,6 +150,15 @@ def test_bad_function_calls_are_reported_to_the_model(data):
     errors = [m["content"] for m in client.requests[1]["messages"] if m["role"] == "tool"]
     assert len(errors) == 2 and all("error" in text for text in errors)
     assert answer.results == [] and answer.ai_text == "I cannot answer this."
+
+
+def test_signed_calls_are_sent_back_with_their_signature(data):
+    signed = tool_call("get_kpis", "{}")
+    signed.extra_content = {"google": {"thought_signature": "abc"}}
+    client = FakeClient(reply(calls=[signed, tool_call("get_inventory", "{}", "c2")]), reply("Done."))
+    BusinessAssistant(data, WITH_KEY, client).ask("question")
+    first, second = client.requests[1]["messages"][2]["tool_calls"]
+    assert first["extra_content"] == {"google": {"thought_signature": "abc"}} and "extra_content" not in second
 
 
 def test_endless_function_calls_are_stopped(data):
@@ -246,6 +255,8 @@ def test_unreachable_service_falls_back_to_demo_mode(data):
 @pytest.mark.parametrize("text, expected", [
     ("About $4.4 million", []), ("$4,400,593", []), ("4.40M", []), ("4.5 million", ["4.5 million"]),
     ("a margin of 11.4%", []), ("a margin of 14%", ["14%"]), ("3 regions in 2025", []), ("$7", ["$7"]),
+    ("over 4.40 million", []), ("4 400 593 $ et 11,4 %", []), ("4\u202f400\u202f594 $", ["4,400,594"]), ("11,9 %", ["11.9 %"]),
+    ("4.3 million", ["4.3 million"]),
 ])
 def test_number_check(text, expected):
     assert find_unverified_numbers(text, ['{"facts": ["$4,400,593", "11.4%"]}']) == expected

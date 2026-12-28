@@ -8,7 +8,9 @@ import pandas as pd
 
 from src.analytics import SalesFilter, apply_filter, by_category, by_month, by_product, by_region
 from src.business_intelligence import NO_RECORD, low_stock_products
+from src.finance import finance_by_month, finance_totals
 from src.formatting import money, month_name, number, percent
+from src.procurement import by_supplier
 
 # Limits that decide when a rule speaks up.
 BEST_SELLER_COUNT = 20
@@ -18,6 +20,8 @@ CONCENTRATION_SHARE = 60.0
 REGION_FALL_PERCENT = -5.0
 MONTH_FALL_PERCENT = -10.0
 SLOW_MOVER_DAYS = 180
+REFUSED_PERCENT = 10.0
+IMPORTANT_SUPPLIERS = 20
 
 PRIORITIES = {"High": 0, "Medium": 1, "Low": 2}
 
@@ -37,7 +41,9 @@ def _names(values: pd.Series, count: int = 3) -> str:
     return "; ".join(values.head(count))
 
 
-def build_recommendations(sales: pd.DataFrame, levels: pd.DataFrame, symbol: str = "$") -> list[Recommendation]:
+def build_recommendations(sales: pd.DataFrame, levels: pd.DataFrame, symbol: str = "$",
+                          employees: pd.DataFrame | None = None,
+                          purchases: pd.DataFrame | None = None) -> list[Recommendation]:
     """Apply every rule to the last 12 months of data and return advice, most urgent first."""
     if sales.empty:
         return []
@@ -118,6 +124,28 @@ def build_recommendations(sales: pd.DataFrame, levels: pd.DataFrame, symbol: str
             f"{len(slow)} products in stock had no sales in the last {SLOW_MOVER_DAYS} days. "
             f"They hold {number(slow['stock_quantity'].sum())} units worth {money(value, symbol)} at cost.",
             "Consider a clearance sale and stop reordering these products."))
+
+    if employees is not None and len(employees):
+        totals = finance_totals(finance_by_month(recent, employees))
+        if totals["result"] < 0:
+            found.append(Recommendation(
+                "High", "Finance", "Bring salaries and gross profit into balance",
+                f"In the last 12 months gross profit was {money(totals['gross_profit'], symbol)}, but salaries outside "
+                f"production were about {money(totals['other_salaries'], symbol)} (estimate).",
+                "Raise the margin of the main products first, then review the staff costs per department."))
+
+    if purchases is not None and len(purchases):
+        year = purchases[purchases["order_date"].between(year_start, last_day)]
+        poor = by_supplier(year).head(IMPORTANT_SUPPLIERS)
+        poor = poor[poor["returned_share"] >= REFUSED_PERCENT].sort_values("returned_share", ascending=False)
+        if len(poor):
+            worst = poor.iloc[0]
+            found.append(Recommendation(
+                "Medium", "Procurement", "Talk to suppliers about refused goods",
+                f"{percent(worst['returned_share'])} of the units from {worst['supplier']} were refused at delivery in "
+                f"the last 12 months. {len(poor)} of the {IMPORTANT_SUPPLIERS} biggest suppliers reached "
+                f"{REFUSED_PERCENT:.0f}% or more.",
+                "Agree on quality checks before delivery, or compare other suppliers."))
 
     unknown = int((levels["stock_status"] == NO_RECORD).sum())
     if unknown:

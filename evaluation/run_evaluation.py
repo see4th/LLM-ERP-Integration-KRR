@@ -1,4 +1,4 @@
-"""Check the assistant against answers calculated independently from the raw CSV file.
+"""Check the assistant against answers calculated independently from the raw CSV files.
 
 The expected values use only Python's csv and decimal modules. They do not use the
 database, Pandas or any calculation code of the application, so a mistake in the
@@ -15,6 +15,7 @@ import csv
 import json
 import statistics
 import sys
+import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -22,12 +23,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config.settings import RAW_DATA_FILE, Settings, load_settings  # noqa: E402
+from config.settings import EMPLOYEES_FILE, PURCHASES_FILE, RAW_DATA_FILE, Settings, load_settings  # noqa: E402
 from database.connection import create_read_engine  # noqa: E402
-from database.queries import has_data, load_products, load_sales  # noqa: E402
+from database.queries import has_data, load_employees, load_products, load_purchases, load_sales  # noqa: E402
 from src.llm_assistant import BusinessAssistant  # noqa: E402
 from src.query_engine import BusinessData  # noqa: E402
 
+PAUSE_SECONDS = 9  # free AI keys allow only a few requests per minute
 FOLDER = Path(__file__).resolve().parent
 
 
@@ -76,7 +78,40 @@ def expected_answers() -> dict[str, list[str]]:
             year_gain[row["Product ID"]] += row["gain"]
     losses = [value for value in year_gain.values() if value < 0]
 
+    with EMPLOYEES_FILE.open(encoding="utf-8", newline="") as file:
+        staff = list(csv.DictReader(file))
+    departments: dict[str, int] = defaultdict(int)
+    pay: dict[str, Decimal] = defaultdict(Decimal)
+    for person in staff:
+        departments[person["department"]] += 1
+        pay[person["department"]] += Decimal(person["hourly_rate"]) * 2080
+    largest = max(departments, key=departments.get)
+    other_pay = sum(value for name, value in pay.items() if name not in ("Production", "Production Control"))
+    with PURCHASES_FILE.open(encoding="utf-8", newline="") as file:
+        bought = [row for row in csv.DictReader(file) if row["status"] != "Rejected"]
+    suppliers: dict[str, Decimal] = defaultdict(Decimal)
+    for row in bought:
+        suppliers[row["supplier"]] += Decimal(row["total"])
+    spent_2024 = sum(Decimal(row["total"]) for row in bought if row["order_date"].startswith("2024"))
+    low_ids = [key for key, (amount, point) in stock.items() if amount and int(amount) <= int(float(point))]
+    draft_count, draft_value = 0, Decimal(0)
+    for key in low_ids:
+        earlier = sorted((row for row in bought if row["product_id"] == key),
+                         key=lambda row: (row["order_date"], row["purchase_id"]))
+        arriving = sum(Decimal(row["quantity"]) - Decimal(row["received"]) for row in earlier
+                       if row["status"] in ("Pending", "Approved"))
+        if earlier and not arriving:
+            usual = statistics.median(Decimal(row["quantity"]) for row in earlier)
+            enough = 2 * Decimal(stock[key][1]) - Decimal(stock[key][0])
+            draft_count, draft_value = draft_count + 1, draft_value + max(usual, enough) * Decimal(earlier[-1]["unit_price"])
+
     return {
+        "staff": [f"{len(staff)} employees", f"{largest} with {departments[largest]}"],
+        "yearly_pay": [money(sum(pay.values()))],
+        "suppliers": [ranked(suppliers)[0], money(max(suppliers.values())), money(sum(suppliers.values()))],
+        "spent_2024": [money(spent_2024)],
+        "result_2024": [money(total("gain", prefix="2024")["all"] - other_pay)],
+        "draft": [f"{len(low_ids)} products", f"{draft_count} should be ordered now, for {money(draft_value)}"],
         "month_revenue": [money(months[max(months)]), month_label[max(months)]],
         "top_revenue_product": [best_product, money(products[best_product])],
         "top_five_units": [name for name in ranked(units)[:5]] + [f"{units[ranked(units)[0]]:,}"],
@@ -115,9 +150,12 @@ def main() -> int:
     if not has_data(engine):
         print("The database is empty. Run: python scripts/setup_database.py")
         return 2
-    assistant = BusinessAssistant(BusinessData(load_sales(engine), load_products(engine)), settings)
+    assistant = BusinessAssistant(BusinessData(
+        load_sales(engine), load_products(engine), employees=load_employees(engine), purchases=load_purchases(engine)), settings)
     expected, lines, passed, seconds, flagged = expected_answers(), [], 0, [], 0
-    for item in json.loads((FOLDER / "questions.json").read_text(encoding="utf-8")):
+    for number, item in enumerate(json.loads((FOLDER / "questions.json").read_text(encoding="utf-8"))):
+        if use_ai and number:
+            time.sleep(PAUSE_SECONDS)
         answer = assistant.ask(item["question"])
         text = " ".join(fact for result in answer.results for fact in result.facts)
         text += " " + " ".join(result.period for result in answer.results)
@@ -134,7 +172,7 @@ def main() -> int:
         f"Date: {date.today()}", "", f"- Correct answers: {passed} of {len(lines)}",
         f"- Median response time: {statistics.median(seconds):.2f} seconds (slowest {max(seconds):.2f})",
         *([f"- Answers with numbers that could not be verified: {flagged}"] if use_ai else []), "",
-        "Expected values were calculated separately from the raw CSV file.", "",
+        "Expected values were calculated separately from the raw CSV files.", "",
         "| Question | Expected | Result | Seconds |", "| --- | --- | --- | --- |", *lines, ""]
     output = FOLDER / f"results_{'ai' if use_ai else 'demo'}.md"
     output.write_text("\n".join(summary), encoding="utf-8")

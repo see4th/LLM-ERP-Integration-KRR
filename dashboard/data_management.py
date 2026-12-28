@@ -1,4 +1,4 @@
-"""Page 6: upload, check, clean and import data."""
+"""Page 9: upload, check, clean and import data."""
 
 import hashlib
 import os
@@ -94,7 +94,8 @@ def _show_import(cleaned: pd.DataFrame, report: CleaningReport, name: str) -> No
         "replace": "Replace all current data"}.get)
     confirmed = True
     if mode == "replace":
-        confirmed = st.checkbox("I understand that all data now in the database will be deleted.")
+        confirmed = st.checkbox("I understand that all data now in the database will be deleted, "
+                                "also staff and purchase records.")
     if st.button("Import data", type="primary", disabled=not confirmed):
         try:
             with st.spinner("Importing..."):

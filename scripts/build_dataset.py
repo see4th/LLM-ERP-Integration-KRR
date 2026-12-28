@@ -1,4 +1,4 @@
-"""Build data/raw/erp_transactions.csv from Microsoft's AdventureWorks sample data.
+"""Build the files in data/raw from Microsoft's AdventureWorks sample data.
 
 AdventureWorks describes a FICTIONAL bicycle company. It is sample data, not the
 records of a real business. Source files (MIT licence):
@@ -19,7 +19,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config.settings import RAW_DATA_FILE, SAMPLE_DIR  # noqa: E402
+from config.settings import EMPLOYEES_FILE, PURCHASES_FILE, RAW_DATA_FILE, SAMPLE_DIR  # noqa: E402
+from src.company_records import EMPLOYEE_COLUMNS, PURCHASE_COLUMNS  # noqa: E402
 from src.schema import COLUMN_TITLES, COLUMNS  # noqa: E402
 
 SOURCE_URL = (
@@ -39,10 +40,19 @@ SOURCE_FILES = {
     "ProductSubcategory.csv": {0: "subcategory_id", 1: "category_id"},
     "ProductCategory.csv": {0: "category_id", 1: "product_category"},
     "SalesTerritory.csv": {0: "territory_id", 1: "region"},
+    # Names, birth dates and other private columns of the employees are left out on purpose.
+    "Employee.csv": {0: "employee_id", 5: "job_title", 9: "hire_date", 11: "vacation_hours", 12: "sick_leave_hours"},
+    "Department.csv": {0: "department_id", 1: "department"},
+    "EmployeeDepartmentHistory.csv": {0: "employee_id", 1: "department_id", 4: "end_date"},
+    "EmployeePayHistory.csv": {0: "employee_id", 1: "change_date", 2: "hourly_rate"},
+    "PurchaseOrderHeader.csv": {0: "purchase_id", 2: "status", 4: "vendor_id", 6: "order_date"},
+    "PurchaseOrderDetail.csv": {0: "purchase_id", 1: "line_number", 3: "quantity", 4: "product_id",
+                                5: "unit_price", 6: "total", 7: "received", 8: "returned"},
 }
 
 # Status codes as documented in the AdventureWorks install script.
 STATUS_NAMES = {1: "In process", 2: "Approved", 3: "Backordered", 4: "Rejected", 5: "Shipped", 6: "Cancelled"}
+PURCHASE_STATUS_NAMES = {1: "Pending", 2: "Approved", 3: "Rejected", 4: "Complete"}
 
 
 def download(name: str) -> tuple[str, pd.DataFrame]:
@@ -106,6 +116,26 @@ def build(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return lines.sort_values(["order_id", "line_id"])[COLUMNS].reset_index(drop=True)
 
 
+def build_employees(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Return one row per employee with the current department and hourly rate."""
+    history = sources["EmployeeDepartmentHistory"]
+    current = history[history["end_date"].isna()].merge(sources["Department"], on="department_id")
+    pay = sources["EmployeePayHistory"].sort_values("change_date").drop_duplicates("employee_id", keep="last")
+    return (sources["Employee"].merge(current, on="employee_id", validate="one_to_one")
+            .merge(pay, on="employee_id", validate="one_to_one")[EMPLOYEE_COLUMNS])
+
+
+def build_purchases(sources: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Return one row per purchase order line with its supplier and product name."""
+    lines = (sources["PurchaseOrderDetail"].merge(sources["PurchaseOrderHeader"], on="purchase_id")
+             .merge(sources["Vendor"], on="vendor_id")
+             .merge(sources["Product"][["product_id", "product_name"]], on="product_id"))
+    lines["status"] = lines["status"].map(PURCHASE_STATUS_NAMES)
+    lines["order_date"] = lines["order_date"].str[:10]
+    lines["total"] = lines["total"].round(2)
+    return lines.sort_values(["purchase_id", "line_number"])[PURCHASE_COLUMNS]
+
+
 def make_messy(sample: pd.DataFrame) -> pd.DataFrame:
     """Damage a copy of the sample on purpose, to demonstrate the cleaning step."""
     messy = sample.astype(object).copy()
@@ -122,14 +152,18 @@ def make_messy(sample: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    """Download, build and save the dataset and its two small samples."""
-    print("Downloading the AdventureWorks source files (about 23 MB)...")
+    """Download, build and save the datasets and the two small samples."""
+    print("Downloading the AdventureWorks source files (about 25 MB)...")
     with ThreadPoolExecutor(max_workers=5) as pool:
         sources = dict(pool.map(download, SOURCE_FILES))
     dataset = build(sources)
     RAW_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
     SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
     dataset.rename(columns=COLUMN_TITLES).to_csv(RAW_DATA_FILE, index=False)
+
+    for frame, path in ((build_employees(sources), EMPLOYEES_FILE), (build_purchases(sources), PURCHASES_FILE)):
+        frame.to_csv(path, index=False)
+        print(f"Saved {len(frame):,} rows to {path}")
 
     # Every 60th order keeps the sample small while covering all years and regions.
     chosen = dataset["order_id"].drop_duplicates().iloc[::60]

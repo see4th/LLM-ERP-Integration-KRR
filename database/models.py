@@ -59,6 +59,39 @@ class OrderItem(Base):
     __table_args__ = (Index("ix_order_items_product", "product_id"),)
 
 
+class Employee(Base):
+    """Staff without names, birth dates or other private details."""
+
+    __tablename__ = "employees"
+
+    employee_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    job_title: Mapped[str] = mapped_column(String(120))
+    department: Mapped[str] = mapped_column(String(120))
+    hire_date: Mapped[date] = mapped_column(Date)
+    hourly_rate: Mapped[float] = mapped_column(Float)
+    vacation_hours: Mapped[float] = mapped_column(Float)
+    sick_leave_hours: Mapped[float] = mapped_column(Float)
+
+
+class Purchase(Base):
+    """One row per product on a purchase order. Purchased parts are not always products that are sold."""
+
+    __tablename__ = "purchases"
+
+    purchase_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    line_number: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_date: Mapped[date] = mapped_column(Date)
+    supplier: Mapped[str] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(60))
+    product_id: Mapped[str] = mapped_column(String(64), index=True)
+    product_name: Mapped[str] = mapped_column(String(255))
+    quantity: Mapped[float] = mapped_column(Float)
+    unit_price: Mapped[float] = mapped_column(Float)
+    total: Mapped[float] = mapped_column(Float)
+    received: Mapped[float] = mapped_column(Float)
+    returned: Mapped[float] = mapped_column(Float)
+
+
 class ImportLog(Base):
     """One row per import, shown on the Data Management page."""
 

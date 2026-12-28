@@ -10,6 +10,8 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_DATA_FILE = PROJECT_ROOT / "data" / "raw" / "erp_transactions.csv"
+EMPLOYEES_FILE = PROJECT_ROOT / "data" / "raw" / "employees.csv"
+PURCHASES_FILE = PROJECT_ROOT / "data" / "raw" / "purchase_orders.csv"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 SAMPLE_DIR = PROJECT_ROOT / "data" / "sample"
 DEFAULT_DATABASE_FILE = PROCESSED_DIR / "erp.db"

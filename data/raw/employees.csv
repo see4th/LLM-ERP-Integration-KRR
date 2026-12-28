@@ -1,0 +1,291 @@
+employee_id,job_title,department,hire_date,hourly_rate,vacation_hours,sick_leave_hours
+1,Chief Executive Officer,Executive,2009-01-14,125.5,99,69
+2,Vice President of Engineering,Engineering,2008-01-31,63.4615,1,20
+3,Engineering Manager,Engineering,2007-11-11,43.2692,2,21
+4,Senior Tool Designer,Tool Design,2007-12-05,29.8462,48,80
+5,Design Engineer,Engineering,2008-01-06,32.6923,5,22
+6,Design Engineer,Engineering,2008-01-24,32.6923,6,23
+7,Research and Development Manager,Research and Development,2009-02-08,50.4808,61,50
+8,Research and Development Engineer,Research and Development,2008-12-29,40.8654,62,51
+9,Research and Development Engineer,Research and Development,2009-01-16,40.8654,63,51
+10,Research and Development Manager,Research and Development,2009-05-03,42.4808,16,64
+11,Senior Tool Designer,Tool Design,2010-12-05,28.8462,7,23
+12,Tool Designer,Tool Design,2007-12-11,25.0,9,24
+13,Tool Designer,Tool Design,2010-12-23,25.0,8,24
+14,Senior Design Engineer,Engineering,2010-12-30,36.0577,3,21
+15,Design Engineer,Engineering,2011-01-18,32.6923,4,22
+16,Marketing Manager,Marketing,2007-12-20,37.5,40,40
+17,Marketing Assistant,Marketing,2007-01-26,13.4615,42,41
+18,Marketing Specialist,Marketing,2011-02-07,14.4231,48,44
+19,Marketing Assistant,Marketing,2011-02-14,13.4615,43,41
+20,Marketing Assistant,Marketing,2011-01-07,13.4615,41,40
+21,Marketing Specialist,Marketing,2009-03-02,14.4231,44,42
+22,Marketing Specialist,Marketing,2008-12-12,14.4231,45,42
+23,Marketing Specialist,Marketing,2009-01-12,14.4231,46,43
+24,Marketing Specialist,Marketing,2009-01-18,14.4231,47,43
+25,Vice President of Production,Production,2009-02-03,84.1346,64,52
+26,Production Control Manager,Production Control,2008-12-01,24.5192,43,41
+27,Production Supervisor - WC60,Production,2008-02-27,25.0,80,60
+28,Production Technician - WC60,Production,2006-06-30,12.45,21,30
+29,Production Technician - WC60,Production,2009-01-23,12.45,19,29
+30,Production Technician - WC60,Production,2009-01-29,12.45,14,27
+31,Production Technician - WC60,Production,2009-01-04,12.45,18,29
+32,Production Technician - WC60,Production,2008-12-29,12.45,23,31
+33,Production Technician - WC60,Production,2008-12-17,12.45,17,28
+34,Production Technician - WC60,Production,2009-02-16,12.45,15,27
+35,Production Technician - WC60,Production,2009-02-08,12.45,22,31
+36,Production Technician - WC60,Production,2009-02-10,12.45,20,30
+37,Production Technician - WC60,Production,2009-03-07,12.45,16,28
+38,Production Technician - WC60,Production,2010-01-16,12.45,24,32
+39,Production Technician - WC60,Production,2010-02-05,12.45,25,32
+40,Production Supervisor - WC60,Production,2007-12-26,25.0,82,61
+41,Production Technician - WC60,Production,2009-01-21,12.45,35,37
+42,Production Technician - WC60,Production,2008-12-27,12.45,39,39
+43,Production Technician - WC60,Production,2009-01-02,12.45,34,37
+44,Production Technician - WC60,Production,2008-12-08,12.45,38,39
+45,Production Technician - WC60,Production,2009-02-26,12.45,37,38
+46,Production Technician - WC60,Production,2009-02-08,12.45,36,38
+47,Production Supervisor - WC10,Production,2009-02-22,25.0,65,52
+48,Production Technician - WC10,Production,2008-01-06,13.45,83,61
+49,Production Technician - WC10,Production,2008-01-07,13.45,88,64
+50,Production Technician - WC10,Production,2008-02-02,13.45,84,62
+51,Production Technician - WC10,Production,2008-02-20,13.45,85,62
+52,Production Technician - WC10,Production,2008-03-10,13.45,86,63
+53,Production Technician - WC10,Production,2008-03-28,13.45,87,63
+54,Production Technician - WC10,Production,2010-01-01,13.45,89,64
+55,Production Supervisor - WC50,Production,2008-02-08,25.0,79,59
+56,Production Technician - WC50,Production,2009-02-05,11.0,9,24
+57,Production Technician - WC50,Production,2009-02-23,11.0,10,25
+58,Production Technician - WC50,Production,2008-12-05,11.0,11,25
+59,Production Technician - WC50,Production,2008-12-24,11.0,12,26
+60,Production Technician - WC50,Production,2009-01-11,11.0,13,26
+61,Production Technician - WC50,Production,2009-01-18,11.0,8,24
+62,Production Supervisor - WC60,Production,2008-03-17,25.0,81,60
+63,Production Technician - WC60,Production,2010-01-29,12.45,30,35
+64,Production Technician - WC60,Production,2010-02-23,12.45,26,33
+65,Production Technician - WC60,Production,2010-02-23,12.45,29,34
+66,Production Technician - WC60,Production,2009-12-22,12.45,28,34
+67,Production Technician - WC60,Production,2009-03-05,12.45,32,36
+68,Production Technician - WC60,Production,2009-12-03,12.45,27,33
+69,Production Technician - WC60,Production,2009-02-15,12.45,31,35
+70,Production Technician - WC60,Production,2008-12-15,12.45,33,36
+71,Production Supervisor - WC30,Production,2009-02-15,25.0,70,55
+72,Production Technician - WC30,Production,2008-12-01,9.5,41,40
+73,Production Technician - WC30,Production,2008-12-19,9.5,42,41
+74,Production Technician - WC30,Production,2009-01-07,9.5,43,41
+75,Production Technician - WC30,Production,2009-01-26,9.5,44,42
+76,Production Technician - WC30,Production,2009-02-12,9.5,45,42
+77,Production Technician - WC30,Production,2009-03-03,9.5,46,43
+78,Production Supervisor - WC40,Production,2008-12-15,25.0,72,56
+79,Production Technician - WC40,Production,2010-01-24,15.0,60,50
+80,Production Technician - WC40,Production,2010-01-17,15.0,65,52
+81,Production Technician - WC40,Production,2009-12-29,15.0,64,52
+82,Production Technician - WC40,Production,2010-03-03,15.0,62,51
+83,Production Technician - WC40,Production,2010-02-12,15.0,61,50
+84,Production Technician - WC40,Production,2010-02-05,15.0,66,53
+85,Production Technician - WC40,Production,2009-12-11,15.0,63,51
+86,Production Technician - WC40,Production,2009-01-05,15.0,59,49
+87,Production Supervisor - WC10,Production,2008-12-22,25.0,67,53
+88,Production Technician - WC10,Production,2009-12-18,13.45,99,69
+89,Production Technician - WC10,Production,2010-02-01,13.45,96,68
+90,Production Technician - WC10,Production,2010-02-20,13.45,97,68
+91,Production Technician - WC10,Production,2010-01-12,13.45,95,67
+92,Production Technician - WC10,Production,2010-03-10,13.45,98,69
+93,Production Supervisor - WC50,Production,2008-12-27,25.0,78,59
+94,Production Technician - WC50,Production,2008-12-12,11.0,6,23
+95,Production Technician - WC50,Production,2008-12-19,11.0,1,20
+96,Production Technician - WC50,Production,2009-03-02,11.0,5,22
+97,Production Technician - WC50,Production,2009-02-10,11.0,0,20
+98,Production Technician - WC50,Production,2009-02-11,11.0,4,22
+99,Production Technician - WC50,Production,2009-01-06,11.0,2,21
+100,Production Technician - WC50,Production,2009-01-12,11.0,7,23
+101,Production Technician - WC50,Production,2009-01-25,11.0,3,21
+102,Production Supervisor - WC10,Production,2008-12-03,25.0,66,53
+103,Production Technician - WC10,Production,2009-12-06,13.45,93,66
+104,Production Technician - WC10,Production,2009-12-25,13.45,94,67
+105,Production Technician - WC10,Production,2009-12-25,13.45,90,65
+106,Production Technician - WC10,Production,2010-02-27,13.45,92,66
+107,Production Technician - WC10,Production,2010-02-08,13.45,91,65
+108,Production Supervisor - WC50,Production,2008-12-08,25.0,77,58
+109,Production Technician - WC50,Production,2008-12-07,11.0,95,67
+110,Production Technician - WC50,Production,2008-12-14,11.0,90,65
+111,Production Technician - WC50,Production,2008-12-17,11.0,93,66
+112,Production Technician - WC50,Production,2009-01-01,11.0,91,65
+113,Production Technician - WC50,Production,2008-12-25,11.0,96,68
+114,Production Technician - WC50,Production,2009-01-13,11.0,97,68
+115,Production Technician - WC50,Production,2009-01-20,11.0,92,66
+116,Production Technician - WC50,Production,2009-01-31,11.0,98,69
+117,Production Technician - WC50,Production,2009-02-18,11.0,99,69
+118,Production Technician - WC50,Production,2009-02-13,11.0,88,64
+119,Production Technician - WC50,Production,2009-02-25,11.0,94,67
+120,Production Technician - WC50,Production,2009-03-04,11.0,89,64
+121,Shipping and Receiving Supervisor,Shipping and Receiving,2009-01-02,19.2308,93,66
+122,Stocker,Shipping and Receiving,2008-12-07,9.0,97,68
+123,Shipping and Receiving Clerk,Shipping and Receiving,2008-12-07,9.5,95,67
+124,Stocker,Shipping and Receiving,2008-12-26,9.0,98,69
+125,Shipping and Receiving Clerk,Shipping and Receiving,2009-01-20,9.5,94,67
+126,Stocker,Shipping and Receiving,2009-02-26,9.0,96,68
+127,Production Supervisor - WC40,Production,2009-01-03,25.0,73,56
+128,Production Technician - WC40,Production,2008-12-04,15.0,68,54
+129,Production Technician - WC40,Production,2008-12-22,15.0,69,54
+130,Production Technician - WC40,Production,2009-02-13,15.0,71,55
+131,Production Technician - WC40,Production,2009-02-15,15.0,72,56
+132,Production Technician - WC40,Production,2009-02-22,15.0,67,53
+133,Production Technician - WC40,Production,2009-01-10,15.0,70,55
+134,Production Supervisor - WC20,Production,2009-01-14,25.0,40,40
+135,Production Technician - WC20,Production,2008-12-04,14.0,9,24
+136,Production Technician - WC20,Production,2009-12-11,14.0,4,22
+137,Production Technician - WC20,Production,2009-02-23,14.0,8,24
+138,Production Technician - WC20,Production,2009-02-04,14.0,7,23
+139,Production Technician - WC20,Production,2010-01-06,14.0,0,20
+140,Production Technician - WC20,Production,2010-01-22,14.0,5,22
+141,Production Technician - WC20,Production,2010-01-24,14.0,1,20
+142,Production Technician - WC20,Production,2010-03-04,14.0,3,21
+143,Production Technician - WC20,Production,2010-02-13,14.0,2,21
+144,Production Technician - WC20,Production,2009-01-17,14.0,6,23
+145,Production Supervisor - WC30,Production,2009-01-27,25.0,69,54
+146,Production Technician - WC30,Production,2008-12-07,9.5,36,38
+147,Production Technician - WC30,Production,2008-12-26,9.5,37,38
+148,Production Technician - WC30,Production,2009-01-14,9.5,38,39
+149,Production Technician - WC30,Production,2009-01-31,9.5,39,39
+150,Production Technician - WC30,Production,2009-02-26,9.5,35,37
+151,Production Technician - WC30,Production,2009-02-19,9.5,40,40
+152,Production Supervisor - WC20,Production,2009-02-01,25.0,41,40
+153,Production Technician - WC20,Production,2008-12-16,14.0,15,27
+154,Production Technician - WC20,Production,2008-12-23,14.0,10,25
+155,Production Technician - WC20,Production,2009-01-04,14.0,16,28
+156,Production Technician - WC20,Production,2009-01-11,14.0,11,25
+157,Production Technician - WC20,Production,2009-02-03,14.0,12,26
+158,Production Technician - WC20,Production,2009-03-07,14.0,14,27
+159,Production Technician - WC20,Production,2009-02-16,14.0,13,26
+160,Production Supervisor - WC45,Production,2009-01-21,25.0,74,57
+161,Production Technician - WC45,Production,2008-12-15,10.0,74,57
+162,Production Technician - WC45,Production,2009-01-03,10.0,75,57
+163,Production Technician - WC45,Production,2009-02-08,10.0,77,58
+164,Production Technician - WC45,Production,2009-03-06,10.0,73,56
+165,Production Technician - WC45,Production,2009-01-22,10.0,76,58
+166,Production Supervisor - WC30,Production,2009-02-21,25.0,68,54
+167,Production Technician - WC30,Production,2008-12-02,9.5,25,32
+168,Production Technician - WC30,Production,2008-12-07,9.5,34,37
+169,Production Technician - WC30,Production,2008-12-14,9.5,31,35
+170,Production Technician - WC30,Production,2008-12-21,9.5,26,33
+171,Production Technician - WC30,Production,2009-01-02,9.5,32,36
+172,Production Technician - WC30,Production,2009-01-16,9.5,22,31
+173,Production Technician - WC30,Production,2009-01-21,9.5,33,36
+174,Production Technician - WC30,Production,2009-01-27,9.5,28,34
+175,Production Technician - WC30,Production,2009-02-02,9.5,23,31
+176,Production Technician - WC30,Production,2009-02-14,9.5,29,34
+177,Production Technician - WC30,Production,2009-02-21,9.5,24,32
+178,Production Technician - WC30,Production,2009-03-03,9.5,27,33
+179,Production Technician - WC30,Production,2009-03-05,9.5,30,35
+180,Production Supervisor - WC20,Production,2009-02-20,25.0,42,41
+181,Production Technician - WC20,Production,2008-12-09,14.0,20,30
+182,Production Technician - WC20,Production,2008-12-28,14.0,21,30
+183,Production Technician - WC20,Production,2009-01-22,14.0,17,28
+184,Production Technician - WC20,Production,2009-02-09,14.0,18,29
+185,Production Technician - WC20,Production,2009-02-28,14.0,19,29
+186,Production Supervisor - WC45,Production,2009-02-08,25.0,75,57
+187,Production Technician - WC45,Production,2008-12-09,10.0,79,59
+188,Production Technician - WC45,Production,2008-12-27,10.0,80,60
+189,Production Technician - WC45,Production,2009-01-15,10.0,81,60
+190,Production Technician - WC45,Production,2009-02-02,10.0,82,61
+191,Production Technician - WC45,Production,2009-02-26,10.0,78,59
+192,Production Supervisor - WC40,Production,2009-03-05,25.0,71,55
+193,Production Technician - WC40,Production,2008-12-06,15.0,52,46
+194,Production Technician - WC40,Production,2008-12-12,15.0,47,43
+195,Production Technician - WC40,Production,2008-12-17,15.0,58,49
+196,Production Technician - WC40,Production,2008-12-24,15.0,53,46
+197,Production Technician - WC40,Production,2008-12-31,15.0,48,44
+198,Production Technician - WC40,Production,2009-01-04,15.0,49,44
+199,Production Technician - WC40,Production,2009-01-12,15.0,54,47
+200,Production Technician - WC40,Production,2009-01-17,15.0,56,48
+201,Production Technician - WC40,Production,2009-01-29,15.0,55,47
+202,Production Technician - WC40,Production,2009-02-05,15.0,50,45
+203,Production Technician - WC40,Production,2009-02-24,15.0,51,45
+204,Production Technician - WC40,Production,2009-03-08,15.0,57,48
+205,Production Supervisor - WC45,Production,2009-02-26,25.0,76,58
+206,Production Technician - WC45,Production,2008-12-02,10.0,84,62
+207,Production Technician - WC45,Production,2008-12-02,10.0,85,62
+208,Production Technician - WC45,Production,2009-01-08,10.0,86,63
+209,Production Technician - WC45,Production,2009-01-27,10.0,87,63
+210,Production Technician - WC45,Production,2009-02-20,10.0,83,61
+211,Quality Assurance Manager,Quality Assurance,2009-02-28,28.8462,80,60
+212,Quality Assurance Supervisor,Quality Assurance,2008-12-09,21.6346,81,60
+213,Quality Assurance Technician,Quality Assurance,2010-02-23,10.5769,85,62
+214,Quality Assurance Technician,Quality Assurance,2009-02-02,10.5769,84,62
+215,Quality Assurance Technician,Quality Assurance,2009-01-15,10.5769,83,61
+216,Quality Assurance Technician,Quality Assurance,2008-12-28,10.5769,82,61
+217,Document Control Manager,Document Control,2009-01-04,17.7885,77,58
+218,Control Specialist,Document Control,2008-12-16,16.8269,76,58
+219,Document Control Assistant,Document Control,2009-01-22,10.25,78,59
+220,Document Control Assistant,Document Control,2009-02-09,10.25,79,59
+221,Control Specialist,Document Control,2009-03-06,16.8269,75,57
+222,Master Scheduler,Production Control,2008-12-12,23.5577,44,42
+223,Scheduling Assistant,Production Control,2009-01-26,16.0,46,43
+224,Scheduling Assistant,Production Control,2009-01-07,16.0,45,42
+225,Scheduling Assistant,Production Control,2009-02-13,16.0,47,43
+226,Scheduling Assistant,Production Control,2009-03-03,16.0,48,44
+227,Facilities Manager,Facilities and Maintenance,2009-12-02,24.0385,86,63
+228,Maintenance Supervisor,Facilities and Maintenance,2008-12-14,20.4327,92,66
+229,Janitor,Facilities and Maintenance,2010-02-16,9.25,90,65
+230,Janitor,Facilities and Maintenance,2010-03-05,9.25,88,64
+231,Janitor,Facilities and Maintenance,2010-03-07,9.25,91,65
+232,Janitor,Facilities and Maintenance,2010-01-27,9.25,89,64
+233,Facilities Administrative Assistant,Facilities and Maintenance,2009-12-21,9.75,87,63
+234,Chief Financial Officer,Executive,2009-01-31,60.0962,0,20
+235,Human Resources Manager,Human Resources,2008-12-06,27.1394,54,47
+236,Human Resources Administrative Assistant,Human Resources,2009-02-25,13.9423,53,46
+237,Human Resources Administrative Assistant,Human Resources,2009-02-06,13.9423,52,46
+238,Recruiter,Human Resources,2009-01-01,18.2692,50,45
+239,Benefits Specialist,Human Resources,2008-12-25,16.5865,51,45
+240,Recruiter,Human Resources,2008-12-13,18.2692,49,44
+241,Accounts Manager,Finance,2009-01-30,34.7356,57,48
+242,Accounts Receivable Specialist,Finance,2008-12-18,19.0,60,50
+243,Accounts Receivable Specialist,Finance,2009-01-06,19.0,61,50
+244,Accounts Receivable Specialist,Finance,2009-01-24,19.0,62,51
+245,Accountant,Finance,2009-02-18,26.4423,58,49
+246,Accounts Payable Specialist,Finance,2009-02-11,19.0,63,51
+247,Accounts Payable Specialist,Finance,2009-03-01,19.0,64,52
+248,Accountant,Finance,2009-03-08,26.4423,59,49
+249,Finance Manager,Finance,2008-12-25,43.2692,55,47
+250,Purchasing Manager,Purchasing,2011-02-25,30.0,49,44
+251,Buyer,Purchasing,2009-02-10,18.2692,59,49
+252,Buyer,Purchasing,2009-02-28,18.2692,60,50
+253,Buyer,Purchasing,2009-12-17,18.2692,56,48
+254,Buyer,Purchasing,2010-01-04,18.2692,57,48
+255,Buyer,Purchasing,2010-01-11,18.2692,52,46
+256,Buyer,Purchasing,2010-01-23,18.2692,58,49
+257,Buyer,Purchasing,2010-01-27,18.2692,54,47
+258,Buyer,Purchasing,2010-01-31,18.2692,53,46
+259,Buyer,Purchasing,2010-03-09,18.2692,55,47
+260,Purchasing Assistant,Purchasing,2010-12-06,12.75,50,45
+261,Purchasing Assistant,Purchasing,2010-12-25,12.75,51,45
+262,Assistant to the Chief Financial Officer,Finance,2009-01-12,13.4615,56,48
+263,Information Services Manager,Information Services,2008-12-11,50.4808,65,52
+264,Network Manager,Information Services,2009-02-04,39.6635,68,54
+265,Network Administrator,Information Services,2008-12-04,32.4519,70,55
+266,Network Administrator,Information Services,2009-02-23,32.4519,69,54
+267,Application Specialist,Information Services,2009-02-16,27.4038,74,57
+268,Application Specialist,Information Services,2009-02-03,27.4038,73,56
+269,Application Specialist,Information Services,2009-01-11,27.4038,72,56
+270,Database Administrator,Information Services,2009-01-17,38.4615,67,53
+271,Database Administrator,Information Services,2009-01-22,38.4615,66,53
+272,Application Specialist,Information Services,2008-12-23,27.4038,71,55
+273,Vice President of Sales,Sales,2011-02-15,72.1154,10,25
+274,North American Sales Manager,Sales,2011-01-04,48.101,14,27
+275,Sales Representative,Sales,2011-05-31,23.0769,38,39
+276,Sales Representative,Sales,2011-05-31,23.0769,27,33
+277,Sales Representative,Sales,2011-05-31,23.0769,24,32
+278,Sales Representative,Sales,2011-05-31,23.0769,33,36
+279,Sales Representative,Sales,2011-05-31,23.0769,29,34
+280,Sales Representative,Sales,2011-05-31,23.0769,22,31
+281,Sales Representative,Sales,2011-05-31,23.0769,26,33
+282,Sales Representative,Sales,2011-05-31,23.0769,31,35
+283,Sales Representative,Sales,2011-05-31,23.0769,23,31
+284,Sales Representative,Sales,2012-09-30,23.0769,39,39
+285,Pacific Sales Manager,Sales,2013-03-14,48.101,20,30
+286,Sales Representative,Sales,2013-05-30,23.0769,36,38
+287,European Sales Manager,Sales,2012-04-16,48.101,21,30
+288,Sales Representative,Sales,2013-05-30,23.0769,35,37
+289,Sales Representative,Sales,2012-05-30,23.0769,37,38
+290,Sales Representative,Sales,2012-05-30,23.0769,34,37

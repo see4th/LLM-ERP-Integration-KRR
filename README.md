@@ -2,7 +2,7 @@
 
 **LLM Integration into ERP Systems: An Intelligent Business Analytics and Decision Support Assistant**
 
-A web application that turns ERP data (orders, products, stock) into dashboards, reports and answers to questions written in everyday language.
+A web application that turns ERP data (sales, stock, finance, staff and purchases) into dashboards, reports and answers to questions written in everyday language.
 
 ![Overview page](docs/images/overview.png)
 
@@ -20,6 +20,18 @@ This project is like a clever helper for that shop:
 An AI like ChatGPT is good with words but can get numbers wrong. So here the AI is not allowed to calculate. It understands your question and picks the right calculator. The computer does the sum, and the AI explains the result.
 
 A company's giant notebook is called an **ERP system**. An AI that works with language is called an **LLM**. Connecting the two is the project.
+
+## What the project does, step by step
+
+| | In this project |
+| --- | --- |
+| **Input: ERP data** | Sales, inventory, finance, human resources and purchase orders. Each has its own page |
+| **Input: questions** | Written in everyday language, for example "Who are our biggest suppliers?" |
+| **Output: insights** | Key figures and charts on every page |
+| **Output: automated reports** | A PDF or CSV report with one click |
+| **Output: recommendations** | Advice from business rules, always with the evidence |
+| **Output: answers in everyday language** | The assistant shows calculated facts, and the LLM explains them |
+| **Automated routine** | Drafts of purchase orders for products that are low on stock. A person checks and sends them |
 
 ## Start it (Windows)
 
@@ -45,6 +57,9 @@ If the browser does not open, go to <http://localhost:8501>. Press `Ctrl+C` to s
 | Overview | See revenue, profit, orders and the latest transactions |
 | Sales Analytics | Compare months, products, categories and regions |
 | Inventory Management | See stock and which products to reorder |
+| Finance | See what is left after product costs and salaries |
+| Human Resources | See staff, pay and leave per department |
+| Procurement | See purchases and suppliers, and get drafts of the next purchase orders |
 | AI Business Assistant | Ask questions, or click an example |
 | Reports | Export a report as PDF or CSV |
 | Data Management | Upload your own CSV or SQLite file, check it, clean it and import it |
@@ -53,9 +68,9 @@ The filters on the left limit the Overview, Sales and Reports pages to a period,
 
 ### Demo mode and AI mode
 
-The application starts in **demo mode**. It needs no account and no internet. Simple rules understand your question and the numbers are fully calculated, but no AI writes text.
+Without an API key, the application runs in **demo mode**. It needs no account and no internet. Simple rules understand your question and the numbers are fully calculated, but no AI writes text.
 
-For **AI mode**, copy `.env.example` to `.env`, fill in `LLM_API_KEY` and `LLM_MODEL` from any provider with an OpenAI-compatible API, and restart. Set `LLM_BASE_URL` when the provider is not OpenAI. The provider may charge for each question. Never commit `.env`.
+For **AI mode**, copy `.env.example` to `.env`, fill in `LLM_API_KEY` and `LLM_MODEL` from any provider with an OpenAI-compatible API, and restart. Set `LLM_BASE_URL` when the provider is not OpenAI. The file contains an example for Google Gemini, which was used to test this project. Free keys allow only a few questions per minute. When the limit is reached, the application answers in demo mode and says so. The provider may charge for questions and may use what you send, so do not use a free key with real company data. Never commit `.env`.
 
 ## What each part does
 
@@ -69,13 +84,15 @@ For **AI mode**, copy `.env.example` to `.env`, fill in `LLM_API_KEY` and `LLM_M
 | `src/preprocessing.py` | Checks and cleans files |
 | `src/analytics.py` | Calculates sales by month, product, category and region |
 | `src/business_intelligence.py` | Calculates the KPIs and the stock status |
+| `src/finance.py`, `src/human_resources.py`, `src/procurement.py` | Calculate the result after salaries, the staff figures, and the purchases with the order drafts |
+| `src/company_records.py` | Reads the staff and purchase files |
 | `src/eda.py` | Draws the charts |
 | `src/query_engine.py` | Understands questions and runs approved calculations |
 | `src/llm_assistant.py`, `src/prompt_engineering.py` | Talk to the AI service and check its numbers |
 | `src/glossary.py` | Finds definitions of business terms |
 | `src/recommendations.py` | Suggests actions, with the evidence |
 | `src/report_generator.py` | Creates PDF and CSV reports |
-| `dashboard/` | The six pages |
+| `dashboard/` | The nine pages |
 | `tests/`, `evaluation/` | Check that everything works and that the numbers are right |
 | `notebooks/` | Step-by-step exploration of the data |
 
@@ -86,7 +103,7 @@ For **AI mode**, copy `.env.example` to `.env`, fill in `LLM_API_KEY` and `LLM_M
 .venv\Scripts\python evaluation\run_evaluation.py
 ```
 
-The tests use a fake AI service, so they cost nothing. The evaluation compares 20 answers with values calculated separately from the raw file.
+The tests use a fake AI service, so they cost nothing. The evaluation compares 26 answers with values calculated separately from the raw files. Add `--ai` to test the real AI service.
 
 ## Data
 
@@ -103,6 +120,9 @@ The data is Microsoft's **AdventureWorks sample about a fictional company**, not
 
 ![Sales Analytics](docs/images/sales.png)
 ![Inventory Management](docs/images/inventory.png)
+![Finance](docs/images/finance.png)
+![Human Resources](docs/images/human_resources.png)
+![Procurement](docs/images/procurement.png)
 ![AI Business Assistant](docs/images/assistant.png)
 ![Reports](docs/images/reports.png)
 ![Data Management](docs/images/data_management.png)

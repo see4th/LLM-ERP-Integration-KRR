@@ -1,4 +1,4 @@
-"""Page 4: the AI Business Assistant."""
+"""Page 7: the AI Business Assistant."""
 
 import streamlit as st
 
@@ -15,6 +15,10 @@ EXAMPLES = [
     "Compare sales between different regions.",
     "What is the average profit margin?",
     "Analyze the monthly sales trend.",
+    "What is our result after salaries?",
+    "How many employees work in each department?",
+    "Who are our biggest suppliers?",
+    "Draft purchase orders for low stock.",
     "Give me recommendations to improve business performance.",
 ]
 
@@ -45,6 +49,12 @@ def _show_result(result: ToolResult, data: BusinessData, key: str) -> None:
         show_chart(eda.yearly_bars(table, data.currency), key)
     elif kind == "stock":
         show_chart(eda.ranked_bars(table, "product_category", "units", "Units in stock by category"), key)
+    elif kind == "finance":
+        show_chart(eda.finance_years(table, data.currency), key)
+    elif kind == "staff":
+        show_chart(eda.ranked_bars(table, "department", "employees", "Employees by department"), key)
+    elif kind == "suppliers":
+        show_chart(eda.ranked_bars(table, "supplier", "spending", "Purchases by supplier", data.currency), key)
     elif kind in ("products", "regions", "categories") and len(table) > 1:
         label = {"products": "product_name", "regions": "region", "categories": "product_category"}[kind]
         show_chart(eda.ranked_bars(table, label, metric, result.title, data.currency), key)
@@ -85,14 +95,14 @@ def render() -> None:
     if assistant.mode == "ai":
         st.markdown('<span class="mode-badge mode-ai">AI mode</span>', unsafe_allow_html=True)
         st.caption("Your question and calculated totals are sent to the configured AI service. "
-                   "Customer records are not sent.")
+                   "Customer and employee records are not sent.")
     else:
         st.markdown('<span class="mode-badge mode-demo">Demo mode</span>', unsafe_allow_html=True)
         st.caption("No AI service is configured, so keyword rules choose the calculation. The numbers are real. "
                    "To use AI mode, add LLM_API_KEY and LLM_MODEL to the .env file and restart.")
 
     history: list[Answer] = st.session_state.setdefault("assistant_history", [])
-    question = st.chat_input("Ask about sales, profit, products, regions or stock", max_chars=1000)
+    question = st.chat_input("Ask about sales, stock, finance, staff or suppliers", max_chars=1000)
     with st.expander("Example questions", expanded=not history):
         columns = st.columns(2)
         for index, example in enumerate(EXAMPLES):

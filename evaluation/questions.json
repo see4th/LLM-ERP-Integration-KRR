@@ -18,5 +18,11 @@
   {"question": "What were the sales last quarter?", "expect": "last_quarter"},
   {"question": "What were the sales between January 2024 and March 2024?", "expect": "first_quarter_2024"},
   {"question": "Which month had the highest revenue?", "expect": "best_month"},
-  {"question": "How many units of Mountain-200 Black, 38 did we sell?", "expect": "one_product"}
+  {"question": "How many units of Mountain-200 Black, 38 did we sell?", "expect": "one_product"},
+  {"question": "How many employees work in each department?", "expect": "staff"},
+  {"question": "How much do we pay in salaries per year?", "expect": "yearly_pay"},
+  {"question": "Who are our biggest suppliers?", "expect": "suppliers"},
+  {"question": "How much did we spend on purchases in 2024?", "expect": "spent_2024"},
+  {"question": "What was our result after salaries in 2024?", "expect": "result_2024"},
+  {"question": "Draft purchase orders for low stock.", "expect": "draft"}
 ]

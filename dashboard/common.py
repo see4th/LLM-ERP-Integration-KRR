@@ -25,11 +25,20 @@ COLUMN_LABELS = {
     "low_stock_limit": "Low-stock limit", "shortage": "Below limit by", "stock_status": "Stock status",
     "stock_value": "Stock value", "unit_cost": "Unit cost", "reorder_point": "Reorder point",
     "products": "Products", "value": "Stock value", "quantity": "Quantity", "total_revenue": "Revenue",
+    "department": "Department", "employees": "Employees", "hourly_rate": "Average hourly rate",
+    "yearly_pay": "Yearly pay (estimate)", "vacation_hours": "Average vacation hours",
+    "sick_leave_hours": "Average sick leave hours", "spending": "Purchases", "returned_share": "Refused goods",
+    "on_order": "Still to arrive", "next_step": "Next step", "order_quantity": "Quantity to order",
+    "unit_price": "Unit price", "order_value": "Order value", "product_cost": "Product cost",
+    "gross_profit": "Gross profit", "other_salaries": "Salaries outside production (estimate)",
+    "result": "Result after salaries (estimate)",
 }
-MONEY = {"revenue", "profit", "stock_value", "unit_cost", "value", "total_revenue"}
-PERCENT = {"margin", "growth"}
+MONEY = {"revenue", "profit", "stock_value", "unit_cost", "value", "total_revenue", "hourly_rate", "yearly_pay",
+         "spending", "unit_price", "order_value", "product_cost", "gross_profit", "other_salaries", "result"}
+PERCENT = {"margin", "growth", "returned_share"}
 FILTERS = ("start", "end", "regions", "categories")
-WHOLE = {"units", "orders", "stock_quantity", "low_stock_limit", "shortage", "reorder_point", "products", "quantity"}
+WHOLE = {"units", "orders", "stock_quantity", "low_stock_limit", "shortage", "reorder_point", "products", "quantity",
+         "employees", "vacation_hours", "sick_leave_hours", "on_order", "order_quantity"}
 
 
 @st.cache_resource
@@ -54,7 +63,8 @@ def _load_business_data(version: int, database_url: str) -> BusinessData:
     """Load the data once per import. All pages share it and must not change it."""
     settings, engine = get_settings(), get_read_engine()
     return BusinessData(queries.load_sales(engine), queries.load_products(engine), settings.low_stock_method,
-                        settings.low_stock_threshold, settings.currency_symbol)
+                        settings.low_stock_threshold, settings.currency_symbol,
+                        queries.load_employees(engine), queries.load_purchases(engine))
 
 
 def load_data_or_stop() -> BusinessData:
@@ -76,6 +86,14 @@ def load_data_or_stop() -> BusinessData:
             load_bundled_dataset(get_settings().database_url)
         st.rerun()
     st.stop()
+
+
+def stop_without(records: pd.DataFrame, name: str) -> None:
+    """Explain an area that has no records and stop the page."""
+    if records.empty:
+        st.info(f"There are no {name} for the current data. They come with the included sample data. To load it, "
+                r"run: .venv\Scripts\python scripts\setup_database.py", icon=":material/info:")
+        st.stop()
 
 
 def page_header(title: str, description: str) -> None:
