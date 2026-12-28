@@ -17,6 +17,7 @@ class Customer(Base):
 
     customer_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     region: Mapped[str] = mapped_column(String(120))
+    customer_name: Mapped[str | None] = mapped_column(String(255))
 
 
 class Product(Base):
@@ -31,6 +32,7 @@ class Product(Base):
     unit_cost: Mapped[float | None] = mapped_column(Float)
     stock_quantity: Mapped[float | None] = mapped_column(Float)
     reorder_point: Mapped[float | None] = mapped_column(Float)
+    sale_price: Mapped[float | None] = mapped_column(Float)
 
 
 class Order(Base):
@@ -93,7 +95,7 @@ class Purchase(Base):
 
 
 class ImportLog(Base):
-    """One row per import, shown on the Data Management page."""
+    """One row per import or edit, shown as the history on the Data Management page."""
 
     __tablename__ = "import_log"
 

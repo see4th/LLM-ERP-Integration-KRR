@@ -1,4 +1,4 @@
-"""Write cleaned data to the database. This is the only module that changes data."""
+"""Write cleaned files to the database. Single records are changed in database/editor.py."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _keep_known_details(connection: Connection, products: pd.DataFrame, data: pd
     A file without stock or supplier columns must not erase what is already known, and a
     file with older sales must not replace newer details.
     """
-    stored = pd.DataFrame(connection.execute(select(Product.__table__)).mappings().all(),
+    stored = pd.DataFrame(connection.execute(select(*(getattr(Product, name) for name in products.columns))).mappings().all(),
                           columns=products.columns).set_index("product_id")
     last_sale = dict((row[0], row[1]) for row in connection.execute(
         select(OrderItem.product_id, func.max(Order.order_date))
