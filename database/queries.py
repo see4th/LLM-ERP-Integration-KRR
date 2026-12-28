@@ -52,11 +52,11 @@ def load_products(engine: Engine) -> pd.DataFrame:
     """Return one row per product with its stock."""
     statement = select(
         Product.product_id, Product.product_name, Product.product_category, Product.supplier,
-        Product.unit_cost, Product.stock_quantity, Product.reorder_point,
+        Product.unit_cost, Product.stock_quantity, Product.reorder_point, Product.sale_price,
     ).order_by(Product.product_name)
     with engine.connect() as connection:
         frame = pd.read_sql(statement, connection)
-    numbers = ["unit_cost", "stock_quantity", "reorder_point"]
+    numbers = ["unit_cost", "stock_quantity", "reorder_point", "sale_price"]
     frame[numbers] = frame[numbers].astype("float64")
     return frame
 
@@ -90,6 +90,12 @@ def find_orders(engine: Engine, words: str = "", limit: int = 50) -> dict[str, d
         return {row["order_id"]: dict(row) for row in rows.mappings()}
 
 
+def load_customers(engine: Engine) -> pd.DataFrame:
+    """Return one row per customer, also those without orders."""
+    with engine.connect() as connection:
+        return pd.read_sql(select(Customer.customer_id, Customer.customer_name, Customer.region), connection)
+
+
 def order_lines(engine: Engine, order_id: str) -> pd.DataFrame:
     """Return the products of one order."""
     statement = select(Product.product_name, OrderItem.quantity, OrderItem.unit_price, OrderItem.total_revenue).join(
@@ -111,7 +117,8 @@ def usual_price(engine: Engine, product: dict) -> float | None:
     if product["sale_price"] is not None:
         return product["sale_price"]
     statement = select(OrderItem.unit_price).join(Order, Order.order_id == OrderItem.order_id).where(
-        OrderItem.product_id == product["product_id"]).order_by(Order.order_date.desc()).limit(1)
+        OrderItem.product_id == product["product_id"]).order_by(
+        Order.order_date.desc(), OrderItem.order_id.desc(), OrderItem.line_number.desc()).limit(1)
     with engine.connect() as connection:
         return connection.scalar(statement)
 

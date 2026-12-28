@@ -2,10 +2,12 @@
 
 import json
 import time
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
 from config.settings import Settings, load_settings
@@ -60,6 +62,19 @@ class FakeClient:
     ("How is profit margin calculated?", "define_term", {}),
     ("How much inventory do we have?", "get_inventory", {}),
     ("Show the yearly results", "yearly_results", {}),
+    ("Which product has the lowest selling price?", "list_products", {"by": "price", "order": "lowest"}),
+    ("What is the most expensive product?", "list_products", {"by": "price", "order": "highest"}),
+    ("Which three products are the cheapest?", "list_products", {"by": "price", "order": "lowest"}),
+    ("Average price of our furniture", "list_products", {"by": "price", "categories": ["Furniture"]}),
+    ("What is the price of the desk?", "product_details", {"product": "desk"}),
+    ("Which product costs us the most?", "list_products", {"by": "cost", "order": "highest"}),
+    ("Which product has the most stock?", "list_products", {"by": "stock", "order": "highest"}),
+    ("Which products are sold at a loss?", "rank_products", {"metric": "profit", "order": "worst"}),
+    ("How many customers do we have?", "customer_summary", {}),
+    ("Who is our best customer in the north?", "customer_summary", {"regions": ["North"]}),
+    ("What is the largest order?", "order_summary", {}),
+    ("How many orders were cancelled?", "order_summary", {}),
+    ("What are the total costs?", "finance_summary", {}),
 ])
 def test_rules_choose_the_right_function(data, question, tool, expected):
     chosen, arguments = understand_question(question, data)
@@ -110,6 +125,7 @@ def test_change_requests_are_refused(data, question, client):
     ("rank_products", {"metric": "price"}),
     ("rank_products", {"count": "many"}),
     ("get_kpis", {"regions": 5}), ("get_kpis", {"period": 3}), ("rank_products", {"metric": ["revenue"]}),
+    ("list_products", {"by": "colour"}), ("list_products", {"by": ["price"]}), ("list_products", {"order": "up"}),
     ("product_details", {}), ("product_details", {"product": "Spaceship"}),
     ("get_kpis", ["not", "a", "dictionary"]),
 ])
@@ -118,11 +134,52 @@ def test_invalid_calls_are_refused(data, name, arguments):
         run_tool(data, name, arguments)
 
 
+def facts(data, name, **arguments):
+    return " ".join(run_tool(data, name, arguments).facts)
+
+
+def test_prices_come_from_the_latest_sale_or_the_saved_price(data):
+    assert "Lamp has the lowest selling price: $50.00." in facts(data, "list_products", order="lowest")
+    assert "Sofa has the highest selling price: $300.00." in facts(data, "list_products")
+    assert "average selling price of 3 products is $150.00" in facts(data, "list_products")
+    assert "Lamp has the lowest price minus cost: $30.00" not in facts(data, "list_products")
+    assert "Sofa has the lowest price minus cost: -$30.00." in facts(data, "list_products", by="price_minus_cost", order="lowest")
+    assert "Lamp has the most units in stock: 40." in facts(data, "list_products", by="stock")
+    assert "selling price is $100.00 and the unit cost is $60.00" in facts(data, "product_details", product="Desk")
+    changed = replace(data, products=data.products.assign(sale_price=[20.0, None, None]))
+    assert changed.products["product_name"].iloc[0] == "Desk"
+    assert "Desk has the lowest selling price: $20.00." in facts(changed, "list_products", order="lowest")
+
+
+def test_orders_are_summarised(data):
+    text = facts(data, "order_summary")
+    # Order 4 is cancelled. Discount: 10 of 200 + 50 + 100 + 300.
+    assert "There are 4 orders." in text and "1 order is cancelled, rejected or returned and not counted as sales." in text
+    assert "The largest order is number 3 from 20 February 2025: $300.00." in text
+    assert "Discounts are 1.5% of the price on average: $10 in total." in text
+
+
+def test_single_customers_are_shown_but_never_sent_to_the_ai(data):
+    named = replace(data, customers=pd.DataFrame(
+        [["C1", "Biskra Bikes", "North"], ["C2", None, "South"], ["C3", None, "South"]],
+        columns=["customer_id", "customer_name", "region"]))
+    client = FakeClient(reply(calls=[tool_call("customer_summary", "{}")]), reply("See the table."))
+    answer = BusinessAssistant(named, WITH_KEY, client).ask("Who is our best customer?")
+    result = answer.results[0]
+    assert "3 customers are registered." in result.facts and "2 customers bought something." in result.facts
+    assert "The biggest customer spent $550 in 2 orders." in result.facts
+    assert result.private_facts == ["The biggest customer is Biskra Bikes (C1) in North."]
+    assert result.table["customer_name"].iloc[0] == "Biskra Bikes"
+    BusinessAssistant(named, WITH_KEY, client).ask("And the second?", [answer])
+    assert "Biskra" not in json.dumps(client.requests) and '"C1"' not in json.dumps(client.requests)
+
+
 def test_every_function_runs_and_can_be_sent_to_the_model(company):
     for name in TOOLS:
         result = run_tool(company, name, {"define_term": {"term": "margin"}, "product_details": {"product": "Desk"}}.get(name, {}))
         assert result.facts and json.dumps(result.for_model(), default=str)
-        assert "customer" not in json.dumps(result.for_model(), default=str).lower()
+        sent = json.dumps(result.for_model(), default=str)
+        assert not any(name in sent for name in ("customer_id", '"C1"', '"C2"', "number C1"))
     assert len(tool_schemas()) == len(TOOLS)
 
 
@@ -290,6 +347,6 @@ def test_unsupported_periods_are_explained(data, question):
     assert not answer.results and "months, quarters and years" in " ".join(answer.message.split())
 
 
-@pytest.mark.parametrize("question", ["Who are our top customers?", "What is the revenue per supplier?"])
+@pytest.mark.parametrize("question", ["What is the revenue per supplier?"])
 def test_missing_calculations_are_not_replaced_by_another(data, question):
     assert BusinessAssistant(data, NO_KEY).ask(question).message == NOT_UNDERSTOOD_MESSAGE

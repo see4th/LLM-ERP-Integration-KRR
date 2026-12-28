@@ -31,10 +31,12 @@ COLUMN_LABELS = {
     "on_order": "Still to arrive", "next_step": "Next step", "order_quantity": "Quantity to order",
     "unit_price": "Unit price", "order_value": "Order value", "product_cost": "Product cost",
     "gross_profit": "Gross profit", "other_salaries": "Salaries outside production (estimate)",
-    "result": "Result after salaries (estimate)",
+    "result": "Result after salaries (estimate)", "sale_price": "Selling price", "price_minus_cost": "Price minus cost",
+    "customer_name": "Customer name", "average_discount": "Average discount",
 }
 MONEY = {"revenue", "profit", "stock_value", "unit_cost", "value", "total_revenue", "hourly_rate", "yearly_pay",
-         "spending", "unit_price", "order_value", "product_cost", "gross_profit", "other_salaries", "result"}
+         "spending", "unit_price", "order_value", "product_cost", "gross_profit", "other_salaries", "result",
+         "sale_price", "price_minus_cost"}
 PERCENT = {"margin", "growth", "returned_share"}
 FILTERS = ("start", "end", "regions", "categories")
 WHOLE = {"units", "orders", "stock_quantity", "low_stock_limit", "shortage", "reorder_point", "products", "quantity",
@@ -64,7 +66,8 @@ def _load_business_data(version: int, database_url: str) -> BusinessData:
     settings, engine = get_settings(), get_read_engine()
     return BusinessData(queries.load_sales(engine), queries.load_products(engine), settings.low_stock_method,
                         settings.low_stock_threshold, settings.currency_symbol,
-                        queries.load_employees(engine), queries.load_purchases(engine))
+                        queries.load_employees(engine), queries.load_purchases(engine),
+                        queries.load_customers(engine))
 
 
 def load_data_or_stop() -> BusinessData:

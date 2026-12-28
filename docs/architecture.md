@@ -122,7 +122,7 @@ erDiagram
 ## Security and privacy
 
 - The API key is read from `.env`, which Git ignores. It is not shown in the interface or in error messages.
-- The AI service receives the question, earlier questions and answers of the session, region and category names, and calculated totals including product names. It does not receive customer rows or names. For staff it receives totals and averages per department, never single employees.
+- The AI service receives the question, earlier questions and answers of the session, region and category names, and calculated totals including product names. It does not receive the names or numbers of single customers: the application shows the biggest customers in its own table, and the AI gets only totals such as the number of customers. For staff it receives totals and averages per department, never single employees.
 - Function names, parameters, regions, categories, dates and limits are all checked before a function runs.
 - The staff file has no names, birth dates or addresses. They were left out when the file was made.
 - Text from data and from the model is displayed as plain text, so it cannot insert links or code into the page.

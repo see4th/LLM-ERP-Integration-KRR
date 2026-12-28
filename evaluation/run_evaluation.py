@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config.settings import EMPLOYEES_FILE, PURCHASES_FILE, RAW_DATA_FILE, Settings, load_settings  # noqa: E402
 from database.connection import create_read_engine  # noqa: E402
-from database.queries import has_data, load_employees, load_products, load_purchases, load_sales  # noqa: E402
+from database.queries import has_data, load_customers, load_employees, load_products, load_purchases, load_sales  # noqa: E402
 from src.llm_assistant import BusinessAssistant  # noqa: E402
 from src.query_engine import BusinessData  # noqa: E402
 
@@ -78,6 +78,15 @@ def expected_answers() -> dict[str, list[str]]:
             year_gain[row["Product ID"]] += row["gain"]
     losses = [value for value in year_gain.values() if value < 0]
 
+    latest_price: dict[str, tuple] = {}  # product name -> date, order and price of the latest sale
+    customers, spent = {row["Customer ID"] for row in rows}, total("Total Revenue", "Order ID")
+    for row in rows:
+        found = (row["Order Date"], row["Order ID"], Decimal(row["Unit Price"]))
+        if row["Product Name"] not in latest_price or found[:2] >= latest_price[row["Product Name"]][:2]:
+            latest_price[row["Product Name"]] = found
+    prices = {name: found[2] for name, found in latest_price.items()}
+    cheapest, largest_order = min(prices, key=prices.get), max(spent, key=spent.get)
+
     with EMPLOYEES_FILE.open(encoding="utf-8", newline="") as file:
         staff = list(csv.DictReader(file))
     departments: dict[str, int] = defaultdict(int)
@@ -106,6 +115,10 @@ def expected_answers() -> dict[str, list[str]]:
             draft_count, draft_value = draft_count + 1, draft_value + max(usual, enough) * Decimal(earlier[-1]["unit_price"])
 
     return {
+        "cheapest": [cheapest, money(prices[cheapest], 2)],
+        "one_price": [money(prices["Mountain-200 Black, 38"], 2)],
+        "customers": [f"{len(customers):,} customers"],
+        "largest_order": [f"number {largest_order}", money(spent[largest_order], 2)],
         "staff": [f"{len(staff)} employees", f"{largest} with {departments[largest]}"],
         "yearly_pay": [money(sum(pay.values()))],
         "suppliers": [ranked(suppliers)[0], money(max(suppliers.values())), money(sum(suppliers.values()))],
@@ -151,13 +164,14 @@ def main() -> int:
         print("The database is empty. Run: python scripts/setup_database.py")
         return 2
     assistant = BusinessAssistant(BusinessData(
-        load_sales(engine), load_products(engine), employees=load_employees(engine), purchases=load_purchases(engine)), settings)
+        load_sales(engine), load_products(engine), employees=load_employees(engine),
+        purchases=load_purchases(engine), customers=load_customers(engine)), settings)
     expected, lines, passed, seconds, flagged = expected_answers(), [], 0, [], 0
     for number, item in enumerate(json.loads((FOLDER / "questions.json").read_text(encoding="utf-8"))):
         if use_ai and number:
             time.sleep(PAUSE_SECONDS)
         answer = assistant.ask(item["question"])
-        text = " ".join(fact for result in answer.results for fact in result.facts)
+        text = " ".join(fact for result in answer.results for fact in result.facts + result.private_facts)
         text += " " + " ".join(result.period for result in answer.results)
         missing = [value for value in expected[item["expect"]] if value not in text]
         correct = not missing and answer.mode == assistant.mode

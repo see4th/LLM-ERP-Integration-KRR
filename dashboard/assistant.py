@@ -27,7 +27,7 @@ def _label(text: str) -> None:
 def _show_result(result: ToolResult, data: BusinessData, key: str) -> None:
     st.markdown(f"**{plain(result.title)}**")
     st.caption(plain(result.period))
-    for fact in result.facts:
+    for fact in result.facts + result.private_facts:
         st.markdown(f"- {plain(fact)}")
     table = result.table
     if table is None or table.empty:
