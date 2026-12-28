@@ -446,6 +446,8 @@ def monthly_trend(data: BusinessData, arguments: dict) -> ToolResult:
         f"The weakest month is {month_name(low['month'])} with {money(low['revenue'], data.currency)}.",
         f"Average monthly revenue is {money(table['revenue'].mean(), data.currency)} over {len(table)} months.",
     ]
+    if len(table) == 1:
+        facts = [f"Revenue in {month_name(last['month'])} is {money(last['revenue'], data.currency)}."]
     if pd.notna(last["growth"]):
         facts.append(f"The latest month, {month_name(last['month'])}, changed by "
                      f"{percent(last['growth'], signed=True)} compared with the month before.")

@@ -151,6 +151,10 @@ def test_prices_come_from_the_latest_sale_or_the_saved_price(data):
     assert "Desk has the lowest selling price: $20.00." in facts(changed, "list_products", order="lowest")
 
 
+def test_trend_of_one_month_has_no_best_and_worst(data):
+    assert facts(data, "monthly_trend", start_date="2025-02-01", end_date="2025-02-28") == "Revenue in February 2025 is $390."
+
+
 def test_orders_are_summarised(data):
     text = facts(data, "order_summary")
     # Order 4 is cancelled. Discount: 10 of 200 + 50 + 100 + 300.

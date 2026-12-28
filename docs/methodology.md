@@ -50,7 +50,7 @@ This check finds invented numbers. It cannot find a correct number used in a wro
 | Reliability | Automated tests for cleaning, database, KPIs, assistant and pages | See the test command in the [README](../README.md) |
 | Error handling | Tests with wrong files, wrong parameters, change requests, a rejected key, a usage limit, a server error, a timeout and no connection | Included in the tests |
 | Response time | Measured for each question in both modes | Listed in the results files |
-| Accuracy in AI mode | The same questions with Google Gemini (`gemini-3.5-flash-lite`): `python evaluation/run_evaluation.py --ai` | 26 of 26 correct, see [results_ai.md](../evaluation/results_ai.md) |
+| Accuracy in AI mode | The same questions with Google Gemini (`gemini-3.5-flash-lite`): `python evaluation/run_evaluation.py --ai` | 30 of 30 correct, see [results_ai.md](../evaluation/results_ai.md) |
 | Quality of AI text | **Not measured yet.** People should read and score the answers | Open |
 | Usability | **Not measured yet.** Ask a few people to do the tasks below | Open |
 
